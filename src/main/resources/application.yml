@@ -22,6 +22,12 @@ server:
   # Spotify-OAuth-Redirect (https://playlists.comprarli.com/...)
   forward-headers-strategy: framework
 
+app:
+  scrape:
+    # Plausibilitaets-Check: weniger Eintraege = Layout vermutlich geaendert,
+    # Lauf schlaegt fehl statt eine halbe Liste zu speichern.
+    min-entries: ${SCRAPE_MIN_ENTRIES:20}
+
 management:
   endpoints:
     web:
