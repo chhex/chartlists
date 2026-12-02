@@ -16,7 +16,7 @@ spring:
     user: ${DB_ADMIN_USER:chartlists_admin}
     password: ${DB_ADMIN_PASSWORD:chartlists_admin}
 
-sserver:
+server:
   port: ${PORT:8080}
   # Cloudflare Tunnel setzt X-Forwarded-*; wichtig spaeter fuer den
   # Spotify-OAuth-Redirect (https://playlists.comprarli.com/...)
@@ -31,6 +31,10 @@ app:
     # Plausibilitaets-Check: weniger Eintraege = Layout vermutlich geaendert,
     # Lauf schlaegt fehl statt eine halbe Liste zu speichern.
     min-entries: ${SCRAPE_MIN_ENTRIES:20}
+  dev:
+    # Entwicklungsphase: Listen ueber die UI loeschbar. Abschalten per
+    # ALLOW_DELETE=false in der .env, sobald Playlists an Listen haengen.
+    allow-delete: ${ALLOW_DELETE:true}
 
 management:
   endpoints:

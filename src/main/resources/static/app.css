@@ -90,3 +90,18 @@ button:hover { filter: brightness(1.1); }
 .flash.ok { color: var(--ok); border-color: var(--ok); }
 .flash.info { color: var(--info); border-color: var(--info); }
 .flash.err { color: var(--err); border-color: var(--err); }
+
+.danger-zone {
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+button.danger {
+    background: #fff;
+    color: var(--err);
+    border-color: var(--err);
+}
+button.danger:hover { background: var(--err); color: #fff; filter: none; }

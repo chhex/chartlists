@@ -45,6 +45,13 @@
         </tbody>
     </table>
     <p class="muted">D = Debut · R = Reentry · * = Tie (wie auf der Quelle)</p>
+
+    <form th:if="${allowDelete}" class="danger-zone"
+          th:action="@{/lists/{id}/delete(id=${list.id()})}" method="post"
+          onsubmit="return confirm('Diese Liste samt allen Einträgen wirklich löschen?');">
+        <button type="submit" class="danger">Liste löschen</button>
+        <span class="muted">Nur für die Entwicklungsphase (abschaltbar mit ALLOW_DELETE=false).</span>
+    </form>
 </main>
 </body>
 </html>

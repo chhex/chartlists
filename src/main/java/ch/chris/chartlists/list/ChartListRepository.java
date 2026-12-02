@@ -129,6 +129,13 @@ public class ChartListRepository {
                 .optional();
     }
 
+    /** Loescht die Liste samt Eintraegen (ON DELETE CASCADE). @return true, wenn es sie gab */
+    public boolean delete(long id) {
+        return jdbc.sql("DELETE FROM chart_list WHERE id = :id")
+                .param("id", id)
+                .update() > 0;
+    }
+
     public List<ListEntry> findEntries(long listId) {
         return jdbc.sql("SELECT * FROM list_entry WHERE chart_list_id = :listId ORDER BY list_position")
                 .param("listId", listId)
