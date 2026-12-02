@@ -1,0 +1,92 @@
+:root {
+    --fg: #1f2328;
+    --muted: #656d76;
+    --line: #d0d7de;
+    --ok: #1a7f37;
+    --err: #cf222e;
+    --info: #0969da;
+    --accent: #1f6feb;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--fg);
+    background: #f6f8fa;
+}
+
+.nav {
+    display: flex;
+    gap: 1.2rem;
+    align-items: center;
+    padding: .8rem 1.2rem;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+}
+.nav a { color: var(--fg); text-decoration: none; }
+.nav a:hover { color: var(--accent); }
+.nav .brand { font-weight: 700; margin-right: 1rem; }
+
+main {
+    max-width: 900px;
+    margin: 1.5rem auto 3rem;
+    padding: 0 1rem;
+}
+main.wide { max-width: 1100px; }
+
+h2 { margin-top: 2rem; }
+a { color: var(--accent); }
+
+table.status,
+table.data {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+table.status th,
+table.status td,
+table.data th,
+table.data td {
+    text-align: left;
+    vertical-align: top;
+    padding: .5rem .7rem;
+    border-bottom: 1px solid var(--line);
+}
+
+table.status th { width: 30%; color: var(--muted); font-weight: 500; }
+table.data thead th { color: var(--muted); font-weight: 500; font-size: .85rem; }
+table.data td.action { text-align: right; white-space: nowrap; }
+
+.num { text-align: right !important; font-variant-numeric: tabular-nums; }
+.rank { font-weight: 700; }
+.artist { font-weight: 600; }
+.title { }
+.muted { color: var(--muted); }
+.ok { color: var(--ok); font-weight: 600; }
+.err { color: var(--err); font-weight: 600; }
+.detail { color: var(--muted); font-size: .85rem; margin-top: .2rem; }
+
+button {
+    font: inherit;
+    padding: .35rem .8rem;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+}
+button:hover { filter: brightness(1.1); }
+
+.flash {
+    padding: .7rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    border: 1px solid;
+    background: #fff;
+}
+.flash.ok { color: var(--ok); border-color: var(--ok); }
+.flash.info { color: var(--info); border-color: var(--info); }
+.flash.err { color: var(--err); border-color: var(--err); }

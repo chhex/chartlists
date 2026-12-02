@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' – chartlists'">chartlists</title>
+    <link rel="stylesheet" th:href="@{/app.css}">
+</head>
+<body>
+
+<header th:fragment="nav" class="nav">
+    <a th:href="@{/}" class="brand">chartlists</a>
+    <a th:href="@{/}">Übersicht</a>
+    <a th:href="@{/lists}">Listen</a>
+</header>
+
+<div th:fragment="flash">
+    <div th:if="${success}" class="flash ok" th:text="${success}"></div>
+    <div th:if="${info}" class="flash info" th:text="${info}"></div>
+    <div th:if="${error}" class="flash err" th:text="${error}"></div>
+</div>
+
+<table th:fragment="listTable(rows)" class="data">
+    <thead>
+    <tr>
+        <th>Chart-Datum</th>
+        <th>Titel</th>
+        <th class="num">Einträge</th>
+        <th>Gescrapt</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="l : ${rows}">
+        <td th:text="${l.chartDateDisplay()}">27.11.2026</td>
+        <td><a th:href="@{/lists/{id}(id=${l.id()})}" th:text="${l.title()}">Titel</a></td>
+        <td class="num" th:text="${l.entryCount()}">30</td>
+        <td class="muted" th:text="${l.scrapedAtDisplay()}">02.12.2026 18:00</td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(rows)}">
+        <td colspan="4" class="muted">Noch keine Listen.</td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>

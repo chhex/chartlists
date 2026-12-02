@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${list.title()})}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="wide">
+    <h2 th:text="${list.title()}">Bluegrass Today Weekly – 27.11.2026</h2>
+    <p class="muted">
+        <span th:text="${list.entryCount()} + ' Einträge'">30 Einträge</span> ·
+        gescrapt
+        <span th:text="${list.scrapedAtDisplay()}">02.12.2026</span>
+    </p>
+
+    <table class="data chart">
+        <thead>
+        <tr>
+            <th class="num" title="Rang diese Woche">TW</th>
+            <th class="num" title="Rang letzte Woche">LW</th>
+            <th class="num" title="Rang vor 2 Wochen">2W</th>
+            <th>Artist / Titel</th>
+            <th class="num" title="Spins diese Woche">Spins</th>
+            <th class="num" title="Spins letzte Woche">LW</th>
+            <th class="num" title="Spins vor 2 Wochen">2W</th>
+            <th class="num">Total</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="e : ${entries}">
+            <td class="num rank" th:text="${e.rankTwDisplay()}">1</td>
+            <td class="num muted" th:text="${e.rankLw()}">8</td>
+            <td class="num muted" th:text="${e.rank2w()}">15</td>
+            <td>
+                <div class="artist" th:text="${e.artist()}">Authentic Unlimited</div>
+                <div class="title" th:text="${e.title()}">City Of Angels</div>
+                <div class="detail">
+                    <span th:if="${e.label()}" th:text="${e.label()}">Edisonic</span>
+                    <span th:if="${e.songwriters()}" th:text="' · ' + ${e.songwriters()}">· John Colton Baker</span>
+                </div>
+            </td>
+            <td class="num" th:text="${e.spinsTw()}">174</td>
+            <td class="num muted" th:text="${e.spinsLw()}">160</td>
+            <td class="num muted" th:text="${e.spins2w()}">108</td>
+            <td class="num" th:text="${e.spinsTotal()}">442</td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="muted">D = Debut · R = Reentry · * = Tie (wie auf der Quelle)</p>
+</main>
+</body>
+</html>
