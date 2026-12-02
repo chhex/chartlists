@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>chartlists – Status</title>
+    <link rel="stylesheet" th:href="@{/app.css}">
+</head>
+<body>
+<main>
+    <h1>chartlists</h1>
+    <p class="sub">Charts &rarr; Listen &rarr; Playlists</p>
+
+    <table class="status">
+        <tr>
+            <th>App-Version</th>
+            <td th:text="${version}">0.1.0</td>
+        </tr>
+        <tr>
+            <th>Build</th>
+            <td th:text="${buildTime}">–</td>
+        </tr>
+        <tr>
+            <th>Datenbank</th>
+            <td>
+                <span th:if="${dbOk}" class="ok">DB ok</span>
+                <span th:unless="${dbOk}" class="err">DB nicht erreichbar</span>
+                <div class="detail" th:text="${dbInfo}"></div>
+                <div class="detail" th:if="${dbUser}" th:text="'verbunden als ' + ${dbUser}"></div>
+            </td>
+        </tr>
+        <tr>
+            <th>Flyway</th>
+            <td th:text="${flywayVersion}">1</td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

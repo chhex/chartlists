@@ -1,0 +1,39 @@
+# Lokale Entwicklung. DB-Port nach aussen offen (fuer IDE/psql),
+# App auf http://localhost:${APP_PORT:-8080}
+name: ${COMPOSE_PROJECT_NAME:-chartlists-local}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-chartlists}
+      POSTGRES_USER: ${DB_ADMIN_USER:?bitte .env aus .env.example erstellen}
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?bitte .env aus .env.example erstellen}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - chartlists-db-data-local:/var/lib/postgresql/data
+      - ./db-init:/scripts:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_ADMIN_USER:-chartlists_admin} -d ${DB_NAME:-chartlists}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-chartlists}
+      DB_ADMIN_USER: ${DB_ADMIN_USER:?bitte .env aus .env.example erstellen}
+      DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD:?bitte .env aus .env.example erstellen}
+      DB_APP_USER: ${DB_APP_USER:?bitte .env aus .env.example erstellen}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?bitte .env aus .env.example erstellen}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+volumes:
+  chartlists-db-data-local:

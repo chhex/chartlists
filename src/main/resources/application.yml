@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: chartlists
+
+  # Laufzeit-Verbindung: eingeschraenkter App-User (nur DML, keine DDL-Rechte)
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/chartlists}
+    username: ${DB_APP_USER:chartlists_app}
+    password: ${DB_APP_PASSWORD:chartlists_app}
+
+  # Migrationen laufen ueber den Admin-User, der das Schema besitzt
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/chartlists}
+    user: ${DB_ADMIN_USER:chartlists_admin}
+    password: ${DB_ADMIN_PASSWORD:chartlists_admin}
+
+server:
+  port: ${PORT:8080}
+  # Cloudflare Tunnel setzt X-Forwarded-*; wichtig spaeter fuer den
+  # Spotify-OAuth-Redirect (https://playlists.comprarli.com/...)
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,flyway,info
