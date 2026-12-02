@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Listen')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main>
+    <h2>Alle Listen</h2>
+    <table th:replace="~{fragments :: listTable(${lists})}"></table>
+</main>
+</body>
+</html>

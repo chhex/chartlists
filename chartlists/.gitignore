@@ -1,0 +1,22 @@
+# --- Maven / Java ---
+target/
+.mvn/
+*.class
+*.jar
+!maven-wrapper.jar
+
+# --- IDE ---
+.idea/
+*.iml
+.vscode/
+
+# --- OS ---
+.DS_Store
+
+# --- Env / Secrets ---
+.env
+.env.local
+*.env
+
+# --- Docker ---
+docker-compose.override.yml

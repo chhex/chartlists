@@ -1,0 +1,102 @@
+package ch.chris.chartlists.source;
+
+import ch.chris.chartlists.AbstractIntegrationTest;
+import ch.chris.chartlists.list.ChartList;
+import ch.chris.chartlists.list.ChartListRepository;
+import ch.chris.chartlists.list.ListEntry;
+import ch.chris.chartlists.source.ScrapeService.Outcome;
+import ch.chris.chartlists.source.ScrapeService.ScrapeResult;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+
+/**
+ * Scrape-Ablauf gegen echte Postgres; nur der HTTP-Abruf ist durch die Fixture ersetzt.
+ * min-entries auf 5 gesetzt, weil die Fixture gekuerzt ist (7 Zeilen).
+ */
+@SpringBootTest(properties = "app.scrape.min-entries=5")
+class ScrapeServiceIT extends AbstractIntegrationTest {
+
+    @MockitoBean
+    HtmlFetcher fetcher;
+
+    @Autowired
+    ScrapeService scrapeService;
+
+    @Autowired
+    ChartListRepository lists;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @BeforeEach
+    void clean() {
+        jdbc.update("DELETE FROM chart_list");
+    }
+
+    @Test
+    void savesListWithEntriesAndRawHtml() {
+        when(fetcher.fetch(anyString())).thenReturn(Fixtures.load(Fixtures.BGT_WEEKLY));
+
+        ScrapeResult result = scrapeService.scrape("BGT_WEEKLY");
+
+        assertThat(result.outcome()).isEqualTo(Outcome.CREATED);
+        assertThat(result.chartDate()).isEqualTo(LocalDate.of(2026, 11, 27));
+        assertThat(result.entryCount()).isEqualTo(7);
+
+        ChartList list = lists.findById(result.listId()).orElseThrow();
+        assertThat(list.title()).isEqualTo("Bluegrass Today Weekly – 27.11.2026");
+        assertThat(list.origin()).isEqualTo("SCRAPE");
+        assertThat(list.entryCount()).isEqualTo(7);
+
+        List<ListEntry> entries = lists.findEntries(result.listId());
+        assertThat(entries.get(0).artist()).isEqualTo("Authentic Unlimited");
+        assertThat(entries.get(6).rankTwDisplay()).isEqualTo("*26");
+
+        Integer rawLength = jdbc.queryForObject(
+                "SELECT length(raw_html) FROM chart_list WHERE id = ?", Integer.class, result.listId());
+        assertThat(rawLength).isPositive();
+    }
+
+    @Test
+    void secondRunForSameChartDateStoresNothing() {
+        when(fetcher.fetch(anyString())).thenReturn(Fixtures.load(Fixtures.BGT_WEEKLY));
+
+        ScrapeResult first = scrapeService.scrape("BGT_WEEKLY");
+        ScrapeResult second = scrapeService.scrape("BGT_WEEKLY");
+
+        assertThat(second.outcome()).isEqualTo(Outcome.ALREADY_EXISTS);
+        assertThat(second.listId()).isEqualTo(first.listId());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM chart_list", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void tooFewEntriesFailsAndStoresNothing() {
+        String oneRow = Fixtures.load(Fixtures.BGT_WEEKLY)
+                .replaceAll("(?s)(<tbody>.*?</tr>).*(</tbody>)", "$1\n$2");
+        when(fetcher.fetch(anyString())).thenReturn(oneRow);
+
+        assertThatThrownBy(() -> scrapeService.scrape("BGT_WEEKLY"))
+                .isInstanceOf(ChartParseException.class)
+                .hasMessageContaining("Nur 1 Eintraege");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM chart_list", Integer.class)).isZero();
+    }
+
+    @Test
+    void unknownSourceIsRejected() {
+        assertThatThrownBy(() -> scrapeService.scrape("GIBTS_NICHT"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+}

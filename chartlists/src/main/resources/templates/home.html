@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Übersicht')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main>
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <h2>Quellen</h2>
+    <table class="data">
+        <thead>
+        <tr>
+            <th>Quelle</th>
+            <th>URL</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${sources}">
+            <td th:text="${s.name()}">Bluegrass Today Weekly</td>
+            <td><a th:href="${s.url()}" th:text="${s.url()}" target="_blank" rel="noopener">url</a></td>
+            <td class="action">
+                <form th:action="@{/sources/{code}/scrape(code=${s.code()})}" method="post">
+                    <button type="submit">Jetzt scrapen</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>Neueste Listen</h2>
+    <table th:replace="~{fragments :: listTable(${recentLists})}"></table>
+    <p><a th:href="@{/lists}">Alle Listen &rarr;</a></p>
+
+    <h2>Status</h2>
+    <table class="status">
+        <tr>
+            <th>App-Version</th>
+            <td th:text="${version}">0.1.0</td>
+        </tr>
+        <tr>
+            <th>Build</th>
+            <td th:text="${buildTime}">–</td>
+        </tr>
+        <tr>
+            <th>Datenbank</th>
+            <td>
+                <span th:if="${dbOk}" class="ok">DB ok</span>
+                <span th:unless="${dbOk}" class="err">DB nicht erreichbar</span>
+                <div class="detail" th:text="${dbInfo}"></div>
+                <div class="detail" th:if="${dbUser}" th:text="'verbunden als ' + ${dbUser}"></div>
+            </td>
+        </tr>
+        <tr>
+            <th>Flyway</th>
+            <td th:text="${flywayVersion}">1</td>
+        </tr>
+    </table>
+</main>
+</body>
+</html>

@@ -1,0 +1,92 @@
+package ch.chris.chartlists.source;
+
+import ch.chris.chartlists.source.ParsedChart.ParsedEntry;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Reiner Unit-Test (kein Docker): Parser gegen die gekuerzte Fixture. */
+class BluegrassTodayChartParserTest {
+
+    private static ParsedChart chart;
+
+    @BeforeAll
+    static void parse() {
+        chart = new BluegrassTodayChartParser().parse(Fixtures.load(Fixtures.BGT_WEEKLY));
+    }
+
+    @Test
+    void readsChartDate() {
+        assertThat(chart.chartDate()).isEqualTo(LocalDate.of(2026, 11, 27));
+    }
+
+    @Test
+    void readsAllRowsInOrder() {
+        List<ParsedEntry> e = chart.entries();
+        assertThat(e).hasSize(7);
+        assertThat(e).extracting(ParsedEntry::position).containsExactly(1, 2, 3, 4, 5, 6, 7);
+    }
+
+    @Test
+    void readsFirstEntryCompletely() {
+        ParsedEntry first = chart.entries().get(0);
+        assertThat(first.rankTw()).isEqualTo(1);
+        assertThat(first.tie()).isFalse();
+        assertThat(first.rankLw()).isEqualTo("8");
+        assertThat(first.rank2w()).isEqualTo("15");
+        assertThat(first.artist()).isEqualTo("Authentic Unlimited");
+        assertThat(first.title()).isEqualTo("City Of Angels");
+        assertThat(first.label()).isEqualTo("Edisonic");
+        assertThat(first.songwriters()).isEqualTo("John Colton Baker");
+        assertThat(first.spinsTw()).isEqualTo(174);
+        assertThat(first.spinsLw()).isEqualTo(160);
+        assertThat(first.spins2w()).isEqualTo(108);
+        assertThat(first.spinsTotal()).isEqualTo(442);
+    }
+
+    @Test
+    void keepsRawMarkersInPreviousRanks() {
+        ParsedEntry second = chart.entries().get(1);   // 2W "*29"
+        assertThat(second.rank2w()).isEqualTo("*29");
+
+        ParsedEntry grascals = chart.entries().get(3); // 2W leer, LW "R"
+        assertThat(grascals.rank2w()).isNull();
+        assertThat(grascals.rankLw()).isEqualTo("R");
+    }
+
+    @Test
+    void handlesEmptySpinsAndTitleMarkers() {
+        ParsedEntry timberline = chart.entries().get(4); // Debut: nur Spins TW
+        assertThat(timberline.artist()).isEqualTo("Timberline Road");
+        assertThat(timberline.title()).isEqualTo("Pearl Hart [BG]");
+        assertThat(timberline.rankLw()).isEqualTo("D");
+        assertThat(timberline.spinsTw()).isEqualTo(111);
+        assertThat(timberline.spinsLw()).isNull();
+        assertThat(timberline.spins2w()).isNull();
+    }
+
+    @Test
+    void detectsTiesAndDecodesEntities() {
+        ParsedEntry a = chart.entries().get(5);
+        ParsedEntry b = chart.entries().get(6);
+        assertThat(a.rankTw()).isEqualTo(26);
+        assertThat(b.rankTw()).isEqualTo(26);
+        assertThat(a.tie()).isTrue();
+        assertThat(b.tie()).isTrue();
+        assertThat(b.artist()).isEqualTo("Travelin' McCoury's");
+        assertThat(chart.entries().get(3).title()).isEqualTo("Memories I Ain't Missing");
+    }
+
+    @Test
+    void failsLoudlyOnUnknownLayout() {
+        assertThatThrownBy(() -> new BluegrassTodayChartParser().parse("<html><body>nix</body></html>"))
+                .isInstanceOf(ChartParseException.class)
+                .hasMessageContaining("Chart-Tabelle");
+    }
+
+}
