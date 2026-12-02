@@ -8,6 +8,11 @@ on:
   push:
     branches:
       - main
+  # PRs: nur der test-Job laeuft (auf GitHub-Runnern), deploy ist unten
+  # per "if" auf Push nach main beschraenkt.
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -32,6 +37,8 @@ jobs:
 
   deploy:
     needs: test
+    # Nie aus einem PR heraus deployen - nur bei Push auf main oder manuell.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: [self-hosted, Linux, nuc2]
     concurrency:
       group: deploy-chartlists

@@ -20,8 +20,8 @@ Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Die
 
 ## Schritte
 
-1. **Skelett + Deployment** ← aktueller Stand
-2. Erster Scraper (Bluegrass Today Weekly), Liste ansehen
+1. Skelett + Deployment ✅
+2. **Erster Scraper (Bluegrass Today Weekly), Liste ansehen** ← aktueller Stand
 3. Alle drei Charts + Scheduler, Duplikat-Schutz
 4. Spotify-Anbindung (OAuth, Testplaylist)
 5. Matcher (nur anzeigen, Schwellenwert kalibrieren)
@@ -42,7 +42,7 @@ docker compose up -d db
 docker compose up --build -d
 ```
 
-Statusseite: http://localhost:8080 – zeigt Version, "DB ok" und Flyway-Stand.
+Startseite: http://localhost:8080 – Quellen mit "Jetzt scrapen", neueste Listen, Status.
 
 Alternativ direkt aus der IDE starten (DB im Container laeuft, Port 5432).
 
@@ -95,6 +95,15 @@ Zero Trust → Access → Applications → Self-hosted, Domain
 Workflow neu starten (Actions → CI/CD → *Re-run*), danach
 https://playlists.comprarli.com aufrufen: Nach dem Access-Login erscheint die
 Statusseite mit **DB ok** und Flyway **1 – baseline**.
+
+## Tests
+
+- `mvn test` – nur Unit-Tests (z.B. Parser gegen Fixture), kein Docker noetig
+- `mvn verify` – zusaetzlich *IT-Tests mit Testcontainers (Docker noetig)
+
+Die Parser-Fixture `src/test/resources/fixtures/bgt-weekly-2026-11-27.html` ist
+bewusst gekuerzt (Chart-Kopf + 7 Zeilen mit Sonderfaellen) – das Repo ist
+oeffentlich, die Originalseite urheberrechtlich geschuetzt.
 
 ## Ports auf NUC 2
 
