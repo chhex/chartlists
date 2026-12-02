@@ -16,11 +16,15 @@ spring:
     user: ${DB_ADMIN_USER:chartlists_admin}
     password: ${DB_ADMIN_PASSWORD:chartlists_admin}
 
-server:
+sserver:
   port: ${PORT:8080}
   # Cloudflare Tunnel setzt X-Forwarded-*; wichtig spaeter fuer den
   # Spotify-OAuth-Redirect (https://playlists.comprarli.com/...)
   forward-headers-strategy: framework
+  servlet:
+    session:
+      # Session-ID nur per Cookie, nie als ;jsessionid=... in der URL
+      tracking-modes: cookie
 
 app:
   scrape:
