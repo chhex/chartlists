@@ -32,6 +32,9 @@ services:
       DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD:?bitte .env aus .env.example erstellen}
       DB_APP_USER: ${DB_APP_USER:?bitte .env aus .env.example erstellen}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?bitte .env aus .env.example erstellen}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+      SPOTIFY_REDIRECT_URI: ${SPOTIFY_REDIRECT_URI:-http://127.0.0.1:8080/spotify/callback}
     ports:
       - "${APP_PORT:-8080}:8080"
 

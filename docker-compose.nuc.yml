@@ -47,6 +47,10 @@ services:
       # Entwicklungsphase: Listen loeschbar. In /opt/chartlists/.env auf false setzen.
       ALLOW_DELETE: ${ALLOW_DELETE:-true}
       TZ: Europe/Zurich
+      # Spotify-App (developer.spotify.com) – Werte nur in /opt/chartlists/.env
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+      SPOTIFY_REDIRECT_URI: ${SPOTIFY_REDIRECT_URI:-https://playlists.comprarli.com/spotify/callback}
     ports:
       - "127.0.0.1:8083:8080"
     networks:

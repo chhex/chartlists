@@ -2,6 +2,7 @@ package ch.chris.chartlists.web;
 
 import ch.chris.chartlists.list.ChartListRepository;
 import ch.chris.chartlists.source.SourceRepository;
+import ch.chris.chartlists.spotify.SpotifyService;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.springframework.beans.factory.ObjectProvider;
@@ -28,17 +29,20 @@ public class HomeController {
     private final ObjectProvider<BuildProperties> buildProperties;
     private final SourceRepository sources;
     private final ChartListRepository lists;
+    private final SpotifyService spotify;
 
     public HomeController(JdbcTemplate jdbc,
                           ObjectProvider<Flyway> flyway,
                           ObjectProvider<BuildProperties> buildProperties,
                           SourceRepository sources,
-                          ChartListRepository lists) {
+                          ChartListRepository lists,
+                          SpotifyService spotify) {
         this.jdbc = jdbc;
         this.flyway = flyway;
         this.buildProperties = buildProperties;
         this.sources = sources;
         this.lists = lists;
+        this.spotify = spotify;
     }
 
     @GetMapping("/")
@@ -46,6 +50,8 @@ public class HomeController {
         addStatus(model);
         model.addAttribute("sources", sources.findAll());
         model.addAttribute("recentLists", lists.findRecent(10));
+        model.addAttribute("spotifyConfigured", spotify.configured());
+        model.addAttribute("spotifyConnected", spotify.account().isPresent());
         return "home";
     }
 
