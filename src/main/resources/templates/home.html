@@ -12,21 +12,18 @@
         <tr>
             <th>Quelle</th>
             <th>URL</th>
-            <th></th>
+            <th class="num" title="Weniger Einträge = Lauf schlägt fehl (Layout geändert?)">Min. Einträge</th>
         </tr>
         </thead>
         <tbody>
         <tr th:each="s : ${sources}">
             <td th:text="${s.name()}">Bluegrass Today Weekly</td>
             <td><a th:href="${s.url()}" th:text="${s.url()}" target="_blank" rel="noopener">url</a></td>
-            <td class="action">
-                <form th:action="@{/sources/{code}/scrape(code=${s.code()})}" method="post">
-                    <button type="submit">Jetzt scrapen</button>
-                </form>
-            </td>
+            <td class="num" th:text="${s.minEntries()}">20</td>
         </tr>
         </tbody>
     </table>
+    <p><a th:href="@{/tasks}">Scrapen und Zeitplan auf der Tasks-Seite &rarr;</a></p>
 
     <h2>Neueste Listen</h2>
     <table th:replace="~{fragments :: listTable(${recentLists})}"></table>

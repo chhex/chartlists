@@ -42,6 +42,11 @@ services:
       DB_APP_USER: ${DB_APP_USER}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
       SPRING_PROFILES_ACTIVE: prod
+      # Auf dem NUC laufen die geplanten Tasks (lokal standardmaessig aus).
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+      # Entwicklungsphase: Listen loeschbar. In /opt/chartlists/.env auf false setzen.
+      ALLOW_DELETE: ${ALLOW_DELETE:-true}
+      TZ: Europe/Zurich
     ports:
       - "127.0.0.1:8083:8080"
     networks:

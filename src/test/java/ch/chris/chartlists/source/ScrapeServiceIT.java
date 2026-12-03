@@ -23,9 +23,9 @@ import static org.mockito.Mockito.when;
 
 /**
  * Scrape-Ablauf gegen echte Postgres; nur der HTTP-Abruf ist durch die Fixture ersetzt.
- * min-entries auf 5 gesetzt, weil die Fixture gekuerzt ist (7 Zeilen).
+ * min_entries der Quelle auf 5 gesetzt, weil die Fixture gekuerzt ist (7 Zeilen).
  */
-@SpringBootTest(properties = "app.scrape.min-entries=5")
+@SpringBootTest
 class ScrapeServiceIT extends AbstractIntegrationTest {
 
     @MockitoBean
@@ -43,6 +43,7 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
     @BeforeEach
     void clean() {
         jdbc.update("DELETE FROM chart_list");
+        jdbc.update("UPDATE source SET min_entries = 5 WHERE code = 'BGT_WEEKLY'");
     }
 
     @Test

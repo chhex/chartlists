@@ -21,8 +21,8 @@ Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Die
 ## Schritte
 
 1. Skelett + Deployment ✅
-2. **Erster Scraper (Bluegrass Today Weekly), Liste ansehen** ← aktueller Stand
-3. Alle drei Charts + Scheduler, Duplikat-Schutz
+2. Erster Scraper (Bluegrass Today Weekly), Liste ansehen ✅
+3. **Alle drei Charts + Scheduler, Tasks-Seite** ← aktueller Stand
 4. Spotify-Anbindung (OAuth, Testplaylist)
 5. Matcher (nur anzeigen, Schwellenwert kalibrieren)
 6. Approval-Queue
@@ -95,6 +95,20 @@ Zero Trust → Access → Applications → Self-hosted, Domain
 Workflow neu starten (Actions → CI/CD → *Re-run*), danach
 https://playlists.comprarli.com aufrufen: Nach dem Access-Login erscheint die
 Statusseite mit **DB ok** und Flyway **1 – baseline**.
+
+## Tasks und Scheduler
+
+Seite **Tasks**: alle geplanten Tasks mit Quelle, Schedule, naechstem und letztem
+Lauf. „Jetzt ausfuehren“ und Aktivieren/Deaktivieren wirken sofort (ohne Neustart).
+
+- Tabelle `scheduled_task` (Cron im Spring-Format, 6 Felder, Zone Europe/Zurich),
+  Laufprotokoll in `task_run`
+- Default: taeglich 09:15 fuer Weekly, Grassicana, Gospel – dank Duplikat-Schutz
+  schadet ein Lauf ohne neue Daten nicht
+- `SCHEDULER_ENABLED`: lokal aus (Default), auf dem NUC an (docker-compose.nuc.yml)
+- Cron aendern vorerst per SQL, z.B.
+  `UPDATE scheduled_task SET cron = '0 30 8 * * FRI' WHERE code = 'SCRAPE_GOSPEL';`
+  (danach Task kurz deaktivieren/aktivieren oder App neu starten)
 
 ## Tests
 

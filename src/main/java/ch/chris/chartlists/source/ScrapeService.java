@@ -3,7 +3,6 @@ package ch.chris.chartlists.source;
 import ch.chris.chartlists.list.ChartListRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,18 +33,15 @@ public class ScrapeService {
     private final ChartListRepository lists;
     private final HtmlFetcher fetcher;
     private final Map<String, ChartParser> parsers;
-    private final int minEntries;
 
     public ScrapeService(SourceRepository sources,
                          ChartListRepository lists,
                          HtmlFetcher fetcher,
-                         List<ChartParser> parsers,
-                         @Value("${app.scrape.min-entries:20}") int minEntries) {
+                         List<ChartParser> parsers) {
         this.sources = sources;
         this.lists = lists;
         this.fetcher = fetcher;
         this.parsers = parsers.stream().collect(Collectors.toMap(ChartParser::type, Function.identity()));
-        this.minEntries = minEntries;
     }
 
     @Transactional
@@ -59,9 +55,9 @@ public class ScrapeService {
         ParsedChart chart = parser.parse(html);
 
         int count = chart.entries().size();
-        if (count < minEntries) {
+        if (count < source.minEntries()) {
             throw new ChartParseException("Nur " + count + " Eintraege gefunden (erwartet mind. "
-                    + minEntries + ") - Layout geaendert? Nichts gespeichert.");
+                    + source.minEntries() + ") - Layout geaendert? Nichts gespeichert.");
         }
 
         Optional<Long> existing = lists.findIdBySourceAndDate(source.id(), chart.chartDate());

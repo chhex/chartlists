@@ -9,7 +9,7 @@ import java.util.Optional;
 @Repository
 public class SourceRepository {
 
-    private static final String COLUMNS = "id, code, name, url, parser";
+    private static final String COLUMNS = "id, code, name, url, parser, min_entries";
 
     private final JdbcClient jdbc;
 

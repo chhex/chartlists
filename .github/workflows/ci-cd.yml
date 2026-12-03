@@ -77,3 +77,10 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8083/actuator/health | grep -q '"UP"'
           curl -fsS http://127.0.0.1:8083/ | grep -q 'DB ok' && echo "Statusseite OK"
+          # Laeuft wirklich der neue Code? Hoechste Migration im Repo muss live angewendet sein.
+          EXPECTED=$(ls src/main/resources/db/migration | sed -E 's/^V([0-9]+)__.*/\1/' | sort -n | tail -1)
+          if curl -fsS http://127.0.0.1:8083/ | grep -q ">${EXPECTED} – "; then
+            echo "Flyway V${EXPECTED} live"
+          else
+            echo "::error::Erwartete Flyway-Version V${EXPECTED} ist live nicht aktiv"; exit 1
+          fi
