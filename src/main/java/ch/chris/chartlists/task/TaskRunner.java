@@ -24,7 +24,7 @@ public class TaskRunner {
     /** Ergebnis eines Laufs; busy = wurde nicht gestartet, weil schon einer laeuft. */
     public record RunResult(boolean busy, String outcome, String message, Long chartListId) {
 
-        static RunResult busy() {
+        static RunResult alreadyRunning() {
             return new RunResult(true, null, "Läuft bereits", null);
         }
 
@@ -48,7 +48,7 @@ public class TaskRunner {
 
         if (!running.add(code)) {
             log.info("Task {} ({}) uebersprungen: laeuft bereits", code, trigger);
-            return RunResult.busy();
+            return RunResult.alreadyRunning();
         }
         long runId = tasks.startRun(task.id(), trigger);
         String outcome;
