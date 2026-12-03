@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Spotify')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main>
+    <div th:replace="~{fragments :: flash}"></div>
+    <p th:if="${playlistUrl}">
+        <a th:href="${playlistUrl}" target="_blank" rel="noopener">Testplaylist in Spotify öffnen &rarr;</a>
+    </p>
+
+    <h2>Spotify</h2>
+
+    <table class="status">
+        <tr>
+            <th>App-Konfiguration</th>
+            <td>
+                <span th:if="${configured}" class="ok">konfiguriert</span>
+                <span th:unless="${configured}" class="err">nicht konfiguriert</span>
+                <div class="detail" th:unless="${configured}">
+                    SPOTIFY_CLIENT_ID und SPOTIFY_CLIENT_SECRET in der .env setzen und neu deployen.
+                </div>
+                <div class="detail">Redirect-URI: <code th:text="${redirectUri}">https://…/spotify/callback</code>
+                    (muss exakt so im Spotify-Dashboard stehen)</div>
+            </td>
+        </tr>
+        <tr>
+            <th>Konto</th>
+            <td>
+                <th:block th:if="${account}">
+                    <span class="ok" th:text="'verbunden: ' + ${account.displayNameOrId()}">verbunden: Chris</span>
+                    <div class="detail" th:text="'Spotify-User-ID ' + ${account.spotifyUserId()}">id</div>
+                </th:block>
+                <span th:unless="${account}" class="muted">nicht verbunden</span>
+            </td>
+        </tr>
+        <tr th:if="${account}">
+            <th>Verbunden seit</th>
+            <td>
+                <span th:text="${account.connectedAtDisplay()}">03.12.2026 23:00</span>
+                <div th:class="${account.reconnectSoon()} ? 'detail err' : 'detail'"
+                     th:text="'Neu verbinden spätestens bis ' + ${account.reconnectByDisplay()} + ' (Spotify: 6 Monate)'">
+                </div>
+            </td>
+        </tr>
+        <tr th:if="${account}">
+            <th>Access-Token</th>
+            <td>
+                <span th:text="${account.accessTokenValid()} ? 'gültig bis ' + ${account.accessExpiresAtDisplay()} : 'abgelaufen – wird beim nächsten Aufruf automatisch erneuert'">gültig</span>
+            </td>
+        </tr>
+        <tr th:if="${account}">
+            <th>Berechtigungen</th>
+            <td class="detail" th:text="${account.scopes()}">playlist-modify-private …</td>
+        </tr>
+    </table>
+
+    <div class="actions">
+        <a th:if="${configured}" class="button" th:href="@{/spotify/connect}"
+           th:text="${account} ? 'Neu verbinden' : 'Mit Spotify verbinden'">Mit Spotify verbinden</a>
+
+        <form th:if="${account}" th:action="@{/spotify/test-playlist}" method="post" class="inline">
+            <button type="submit" class="secondary">Testplaylist anlegen</button>
+        </form>
+
+        <form th:if="${account}" th:action="@{/spotify/disconnect}" method="post" class="inline"
+              onsubmit="return confirm('Spotify-Konto trennen? Die gespeicherten Tokens werden gelöscht.');">
+            <button type="submit" class="danger">Trennen</button>
+        </form>
+    </div>
+
+    <p class="muted">
+        Verbunden wird genau ein Konto – das Ziel-Konto für die Playlists. Berechtigungen: nur Playlists lesen und
+        schreiben. Die Testplaylist ist privat und leer und kann in Spotify gelöscht werden.
+    </p>
+</main>
+</body>
+</html>

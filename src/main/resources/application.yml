@@ -33,6 +33,12 @@ app:
     # "Jetzt ausfuehren" auf der Tasks-Seite funktioniert unabhaengig davon.
     enabled: ${SCHEDULER_ENABLED:false}
     zone: Europe/Zurich
+  spotify:
+    # Aus /opt/chartlists/.env (NUC) bzw. .env (lokal). Leer = nicht konfiguriert.
+    client-id: ${SPOTIFY_CLIENT_ID:}
+    client-secret: ${SPOTIFY_CLIENT_SECRET:}
+    # Muss exakt so im Spotify-Dashboard eingetragen sein. Lokal 127.0.0.1, nicht localhost.
+    redirect-uri: ${SPOTIFY_REDIRECT_URI:http://127.0.0.1:8080/spotify/callback}
   dev:
     # Entwicklungsphase: Listen ueber die UI loeschbar. Abschalten per
     # ALLOW_DELETE=false in der .env, sobald Playlists an Listen haengen.

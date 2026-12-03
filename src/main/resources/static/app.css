@@ -114,3 +114,15 @@ button.secondary {
 }
 button.secondary:hover { background: var(--accent); color: #fff; filter: none; }
 code { font-size: .8rem; }
+
+.actions { margin: 1.5rem 0; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+a.button {
+    display: inline-block;
+    padding: .35rem .8rem;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+}
+a.button:hover { filter: brightness(1.1); }

@@ -49,6 +49,16 @@
             </td>
         </tr>
         <tr>
+            <th>Spotify</th>
+            <td>
+                <span th:if="${spotifyConfigured}" class="ok">Client konfiguriert</span>
+                <span th:unless="${spotifyConfigured}" class="err">Client nicht konfiguriert</span>
+                <span class="muted">·</span>
+                <span th:text="${spotifyConnected} ? 'Konto verbunden' : 'kein Konto verbunden'">kein Konto verbunden</span>
+                <a th:href="@{/spotify}">&rarr;</a>
+            </td>
+        </tr>
+        <tr>
             <th>Flyway</th>
             <td th:text="${flywayVersion}">1</td>
         </tr>

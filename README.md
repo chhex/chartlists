@@ -22,8 +22,8 @@ Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Die
 
 1. Skelett + Deployment ✅
 2. Erster Scraper (Bluegrass Today Weekly), Liste ansehen ✅
-3. **Alle drei Charts + Scheduler, Tasks-Seite** ← aktueller Stand
-4. Spotify-Anbindung (OAuth, Testplaylist)
+3. Alle drei Charts + Scheduler, Tasks-Seite ✅
+4. **Spotify-Anbindung (OAuth, Testplaylist)** ← aktueller Stand
 5. Matcher (nur anzeigen, Schwellenwert kalibrieren)
 6. Approval-Queue
 7. Playlist-Writer (rollend)
@@ -109,6 +109,21 @@ Lauf. „Jetzt ausfuehren“ und Aktivieren/Deaktivieren wirken sofort (ohne Neu
 - Cron aendern vorerst per SQL, z.B.
   `UPDATE scheduled_task SET cron = '0 30 8 * * FRI' WHERE code = 'SCRAPE_GOSPEL';`
   (danach Task kurz deaktivieren/aktivieren oder App neu starten)
+
+## Spotify
+
+Seite **Spotify**: genau ein Konto verbinden (das Ziel-Konto fuer die Playlists),
+Status, Testplaylist, Trennen.
+
+- Schlanker OAuth Authorization Code Flow: `/spotify/connect` → Spotify →
+  `/spotify/callback` (mit `state` gegen CSRF). Refresh-Token in `spotify_account`,
+  Access-Token wird bei Bedarf automatisch erneuert (auch fuer den Scheduler).
+- Scopes: nur `playlist-read-private playlist-modify-private playlist-modify-public`
+- Spotify laesst den Refresh-Token nach 6 Monaten ablaufen → Seite zeigt das Datum
+- Development Mode (seit Feb 2026): Playlist anlegen ueber `POST /me/playlists`,
+  Songs spaeter ueber `/playlists/{id}/items`
+- Konfiguration: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`
+  (siehe `.env.example`). Lokal die App ueber `http://127.0.0.1:8080` aufrufen.
 
 ## Tests
 
