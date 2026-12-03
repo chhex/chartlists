@@ -27,10 +27,12 @@ server:
       tracking-modes: cookie
 
 app:
-  scrape:
-    # Plausibilitaets-Check: weniger Eintraege = Layout vermutlich geaendert,
-    # Lauf schlaegt fehl statt eine halbe Liste zu speichern.
-    min-entries: ${SCRAPE_MIN_ENTRIES:20}
+  scheduler:
+    # Geplante Tasks global an/aus. Lokal aus, auf dem NUC an
+    # (docker-compose.nuc.yml setzt SCHEDULER_ENABLED=true).
+    # "Jetzt ausfuehren" auf der Tasks-Seite funktioniert unabhaengig davon.
+    enabled: ${SCHEDULER_ENABLED:false}
+    zone: Europe/Zurich
   dev:
     # Entwicklungsphase: Listen ueber die UI loeschbar. Abschalten per
     # ALLOW_DELETE=false in der .env, sobald Playlists an Listen haengen.

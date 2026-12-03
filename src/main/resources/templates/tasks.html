@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Tasks')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="wide">
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <h2>Geplante Tasks</h2>
+
+    <div th:unless="${schedulerEnabled}" class="flash info">
+        Scheduler global deaktiviert (SCHEDULER_ENABLED=false) – es läuft nichts automatisch.
+        „Jetzt ausführen“ funktioniert trotzdem.
+    </div>
+
+    <table class="data">
+        <thead>
+        <tr>
+            <th>Task</th>
+            <th>Quelle</th>
+            <th>Schedule</th>
+            <th>Nächster Lauf</th>
+            <th>Letzter Lauf</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${rows}" th:with="t=${row.task()}">
+            <td>
+                <div class="artist" th:text="${t.name()}">Scrape Weekly</div>
+                <div class="detail" th:text="${t.code()}">SCRAPE_WEEKLY</div>
+            </td>
+            <td th:text="${t.sourceName()} ?: '–'">Bluegrass Today Weekly</td>
+            <td>
+                <div th:text="${t.cronDescription()}">täglich 09:15</div>
+                <div class="detail"><code th:text="${t.cron()}">0 15 9 * * *</code></div>
+            </td>
+            <td th:text="${row.nextRun()}">Fr 04.12.2026 09:15</td>
+            <td>
+                <div th:text="${t.lastRunDisplay()}">03.12.2026 09:15</div>
+                <div th:class="'detail ' + ${t.lastOutcomeCss()}" th:text="${t.lastOutcomeLabel()}">bereits vorhanden</div>
+                <div class="detail" th:if="${t.lastOutcome() == 'FAILED'}" th:text="${t.lastMessage()}">Fehlertext</div>
+                <div class="detail" th:if="${t.lastListId() != null}">
+                    <a th:href="@{/lists/{id}(id=${t.lastListId()})}">Liste ansehen</a>
+                </div>
+            </td>
+            <td>
+                <span th:if="${t.enabled()}" class="ok">aktiv</span>
+                <span th:unless="${t.enabled()}" class="muted">inaktiv</span>
+            </td>
+            <td class="action">
+                <form th:action="@{/tasks/{code}/run(code=${t.code()})}" method="post" class="inline">
+                    <button type="submit">Jetzt ausführen</button>
+                </form>
+                <form th:if="${t.enabled()}" th:action="@{/tasks/{code}/disable(code=${t.code()})}"
+                      method="post" class="inline">
+                    <button type="submit" class="secondary">Deaktivieren</button>
+                </form>
+                <form th:unless="${t.enabled()}" th:action="@{/tasks/{code}/enable(code=${t.code()})}"
+                      method="post" class="inline">
+                    <button type="submit" class="secondary">Aktivieren</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="muted">Zeiten in Zürcher Zeit. Der Cron wird vorerst per Migration/SQL geändert.</p>
+</main>
+</body>
+</html>
