@@ -16,9 +16,10 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
- * Schritt 5: sucht Suchbasen in Spotify und protokolliert die Treffer mit Score.
+ * Schritt 5: sucht Suchbasen in Spotify (Suchreihe) und protokolliert die Treffer mit Score.
  * Entscheidet nichts und schreibt nichts in Playlists.
  */
 @Service
@@ -110,7 +111,7 @@ public class MatchService {
                 }
             } catch (SpotifyApiException e) {
                 errors++;
-                repo.insertSearch(b.id(), serviceId, terms(b)[0], 0, null, e.getMessage());
+                repo.insertSearch(b.id(), serviceId, queries(b).get(0), 0, null, e.getMessage());
                 if (e.status() == 429) {
                     rateLimited = true;
                     log.warn("Spotify-Rate-Limit erreicht nach {} Suchen – Abbruch", searched);
@@ -123,30 +124,45 @@ public class MatchService {
         return s;
     }
 
-    /** Sucht eine Basis (streng, dann frei), bewertet, speichert. @return bester Score oder null */
+    /**
+     * Sucht eine Basis mit einer Reihe von Abfragen (siehe {@link #queries}), bis ein Treffer
+     * "sicher" ist. Die Treffer aller Versuche werden zusammengefuehrt, bewertet und die besten
+     * {@value #LIMIT} gespeichert. Als Suchbegriff wird die Abfrage gespeichert, die den besten
+     * Treffer geliefert hat. @return bester Score oder null
+     */
     private Double searchOne(long serviceId, String token, SearchBasis b) {
-        String[] queries = terms(b);
-        String usedQuery = queries[0];
-        List<Track> tracks = api.searchTracks(token, queries[0], LIMIT);
-        if (tracks.isEmpty()) {
-            usedQuery = queries[1];
-            tracks = api.searchTracks(token, queries[1], LIMIT);
+        List<String> queries = queries(b);
+        Map<String, ResultRow> byTrack = new LinkedHashMap<>();
+        Map<String, String> foundBy = new LinkedHashMap<>();
+        List<String> tried = new ArrayList<>();
+
+        for (String q : queries) {
+            tried.add(q);
+            for (Track t : api.searchTracks(token, q, LIMIT)) {
+                if (byTrack.containsKey(t.id())) {
+                    continue;
+                }
+                double score = MatchScorer.score(b.searchArtist(), b.searchTitle(), b.firstSeen(),
+                        t.name(), t.artists(), t.releaseDate());
+                byTrack.put(t.id(), new ResultRow(0, score, t.id(), t.name(), String.join(", ", t.artists()),
+                        t.album(), t.releaseDate(), t.isrc()));
+                foundBy.put(t.id(), q);
+            }
+            boolean sure = byTrack.values().stream().anyMatch(r -> r.score() >= sureThreshold);
+            if (sure) {
+                break;
+            }
         }
 
-        // gleiche Track-ID nur einmal, dann nach Score sortieren
-        Map<String, Track> unique = new LinkedHashMap<>();
-        tracks.forEach(t -> unique.putIfAbsent(t.id(), t));
-        List<ResultRow> rows = new ArrayList<>();
-        for (Track t : unique.values()) {
-            double score = MatchScorer.score(b.searchArtist(), b.searchTitle(), b.firstSeen(),
-                    t.name(), t.artists(), t.releaseDate());
-            rows.add(new ResultRow(0, score, t.id(), t.name(), String.join(", ", t.artists()),
-                    t.album(), t.releaseDate(), t.isrc()));
-        }
+        List<ResultRow> rows = new ArrayList<>(byTrack.values());
         rows.sort(Comparator.comparingDouble(ResultRow::score).reversed());
+        if (rows.size() > LIMIT) {
+            rows = new ArrayList<>(rows.subList(0, LIMIT));
+        }
 
         Double best = rows.isEmpty() ? null : rows.get(0).score();
-        long searchId = repo.insertSearch(b.id(), serviceId, usedQuery, rows.size(), best, null);
+        String term = rows.isEmpty() ? String.join(" | ", tried) : foundBy.get(rows.get(0).externalId());
+        long searchId = repo.insertSearch(b.id(), serviceId, term, rows.size(), best, null);
         for (int i = 0; i < rows.size(); i++) {
             ResultRow r = rows.get(i);
             repo.insertResult(searchId, new ResultRow(i + 1, r.score(), r.externalId(), r.songTitle(),
@@ -155,14 +171,29 @@ public class MatchService {
         return best;
     }
 
-    /** [streng, frei]: track:"…" artist:"…" bzw. Titel + Artist als Freitext. */
-    static String[] terms(SearchBasis b) {
+    private static final Pattern AND_WORD = Pattern.compile("\\s+and\\s+", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Suchreihe, abgebrochen sobald ein Treffer sicher ist:
+     * <ol>
+     *   <li>{@code track:"Titel" artist:"Artist"}</li>
+     *   <li>falls der Artist "And" enthaelt: dasselbe mit "&amp;" (Chart "X And Y", Spotify "X &amp; Y")</li>
+     *   <li>{@code track:"Titel"} allein - der Score prueft den Artist</li>
+     *   <li>Titel und Artist als Freitext</li>
+     * </ol>
+     * Spotifys Feldfilter sind unzuverlaessig (artist: findet manchmal nichts), daher mehrere Versuche.
+     */
+    static List<String> queries(SearchBasis b) {
         String title = b.searchTitle().replace("\"", "");
         String artist = b.searchArtist().replace("\"", "");
-        return new String[]{
-                "track:\"" + title + "\" artist:\"" + artist + "\"",
-                title + " " + artist
-        };
+        List<String> q = new ArrayList<>();
+        q.add("track:\"" + title + "\" artist:\"" + artist + "\"");
+        if (AND_WORD.matcher(artist).find()) {
+            q.add("track:\"" + title + "\" artist:\"" + AND_WORD.matcher(artist).replaceAll(" & ") + "\"");
+        }
+        q.add("track:\"" + title + "\"");
+        q.add(title + " " + artist);
+        return q.stream().distinct().toList();
     }
 
 }

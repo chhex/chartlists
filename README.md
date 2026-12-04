@@ -130,7 +130,13 @@ CHART_ENTRY ──n:0..1──► SEARCH_BASIS (Schlüssel fix, Suchbegriffe edi
 
 - Neue Chart-Einträge werden beim Scrapen mit ihrer `SEARCH_BASIS` verknüpft
   (Schlüssel = normalisierter Artist/Titel; dieselbe Basis über Wochen und Charts)
-- Suche: zuerst `track:"Titel" artist:"Artist"`, sonst Freitext; max. 10 Treffer
+- Suche als Reihe, Abbruch sobald ein Treffer „sicher“ ist (≥ 0.90):
+  1. `track:"Titel" artist:"Artist"`
+  2. nur wenn der Artist „And“ enthält: dasselbe mit „&“ (Chart „X And Y“, Spotify „X & Y“)
+  3. `track:"Titel"` allein – den Artist prüft der Score
+  4. Titel + Artist als Freitext
+- Treffer aller Versuche werden zusammengeführt (pro Track einmal), bewertet, die besten 10 gespeichert;
+  als Suchbegriff wird die Abfrage gespeichert, die den besten Treffer lieferte (bei 0 Treffern alle, mit „ | “)
 - Score 0–1 (60 % Titel, 40 % Artist, Jahr, Live/Karaoke-Abzug);
   Ampel 🟢 ≥ `MATCH_THRESHOLD_SURE` (0.90), 🟡 ≥ `MATCH_THRESHOLD_UNCERTAIN` (0.60)
 - Task `MATCH_SPOTIFY` (vorerst inaktiv) sucht nur noch nie gesuchte Basen;
