@@ -30,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -171,6 +172,54 @@ class MatchServiceIT extends AbstractIntegrationTest {
 
         assertThat(r.outcome()).isEqualTo("DONE");
         assertThat(r.message()).contains("3 gesucht");
+    }
+
+    @Test
+    void andInArtistIsRetriedWithAmpersand() {
+        long other = otherList(entry(1, "Brad Kaylor And Mineral Bluff Revue", "Oh, Athena"));
+        when(api.searchTracks(eq("acc"), anyString(), eq(10))).thenAnswer(inv -> {
+            String q = inv.getArgument(1);
+            return q.contains("artist:\"Brad Kaylor & Mineral Bluff Revue\"")
+                    ? List.of(track("ath", "Oh, Athena", "Brad Kaylor & Mineral Bluff Revue", "2026-08-01"))
+                    : List.of();
+        });
+
+        MatchService.Summary s = matchService.run(other, false);
+
+        assertThat(s.sure()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT SEARCH_TERM FROM CHART_ENTRY_SEARCH", String.class))
+                .isEqualTo("track:\"Oh, Athena\" artist:\"Brad Kaylor & Mineral Bluff Revue\"");
+        // sicher nach Versuch 2 -> Titel-allein und Freitext werden nicht mehr gefragt
+        verify(api, never()).searchTracks("acc", "track:\"Oh, Athena\"", 10);
+    }
+
+    @Test
+    void titleOnlyFallbackWhenArtistFilterFindsNothing() {
+        long other = otherList(entry(1, "Rhonda Vincent", "Like I Do"));
+        when(api.searchTracks(eq("acc"), anyString(), eq(10))).thenAnswer(inv -> {
+            String q = inv.getArgument(1);
+            return q.equals("track:\"Like I Do\"")
+                    ? List.of(track("x", "Like I Do", "Someone Else", "2019"),
+                              track("rv", "Like I Do", "Rhonda Vincent & The Rage", "2026"))
+                    : List.of();
+        });
+
+        matchService.run(other, false);
+
+        assertThat(jdbc.queryForObject("""
+                SELECT R.EXTERNAL_ID FROM CHART_ENTRY_SEARCH_RESULT R WHERE R.RANK = 1""", String.class))
+                .isEqualTo("rv");
+        assertThat(jdbc.queryForObject("SELECT SEARCH_TERM FROM CHART_ENTRY_SEARCH", String.class))
+                .isEqualTo("track:\"Like I Do\"");
+    }
+
+    private long otherList(ParsedEntry e) {
+        jdbc.update("DELETE FROM CHART_LIST");
+        jdbc.update("DELETE FROM SEARCH_BASIS");
+        Long chartId = jdbc.queryForObject("SELECT ID FROM CHART WHERE CODE = 'BGT_GOSPEL'", Long.class);
+        long id = lists.insertScrapedList(chartId, "Test 3", LocalDate.of(2026, 11, 27), "<html/>");
+        lists.insertEntries(id, List.of(e));
+        return id;
     }
 
     @Test
