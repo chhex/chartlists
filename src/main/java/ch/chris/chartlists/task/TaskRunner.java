@@ -2,6 +2,7 @@ package ch.chris.chartlists.task;
 
 import ch.chris.chartlists.chart.ScrapeService;
 import ch.chris.chartlists.chart.ScrapeService.ScrapeResult;
+import ch.chris.chartlists.match.MatchService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -35,11 +36,13 @@ public class TaskRunner {
 
     private final TaskRepository tasks;
     private final ScrapeService scrapeService;
+    private final MatchService matchService;
     private final Set<String> running = ConcurrentHashMap.newKeySet();
 
-    public TaskRunner(TaskRepository tasks, ScrapeService scrapeService) {
+    public TaskRunner(TaskRepository tasks, ScrapeService scrapeService, MatchService matchService) {
         this.tasks = tasks;
         this.scrapeService = scrapeService;
+        this.matchService = matchService;
     }
 
     public RunResult run(String code, TaskTrigger trigger) {
@@ -65,6 +68,11 @@ public class TaskRunner {
                         case CREATED -> "Liste vom " + date + " mit " + r.entryCount() + " Einträgen gespeichert.";
                         case ALREADY_EXISTS -> "Liste vom " + date + " ist bereits vorhanden – nichts gespeichert.";
                     };
+                }
+                case "MATCH" -> {
+                    MatchService.Summary m = matchService.run(null, false);
+                    outcome = "DONE";
+                    message = m.searched() == 0 ? "Nichts zu suchen – alle Suchbasen bereits gesucht." : m.text();
                 }
                 default -> throw new IllegalStateException("Unbekannter Task-Typ: " + task.taskType());
             }

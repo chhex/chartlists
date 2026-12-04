@@ -11,6 +11,21 @@
         <span th:text="${list.scrapedAtDisplay()}">02.12.2026</span>
     </p>
 
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <div class="match-summary">
+        <strong>Spotify:</strong>
+        <span th:text="'🟢 ' + ${countSure} + ' sicher'">🟢 20 sicher</span> ·
+        <span th:text="'🟡 ' + ${countUncertain} + ' unsicher'">🟡 5</span> ·
+        <span th:text="'🔴 ' + ${countNone} + ' nichts'">🔴 2</span> ·
+        <span th:text="'– ' + ${countNotSearched} + ' nicht gesucht'">– 0</span>
+        <span class="muted" th:text="'(Schwellen: sicher ≥ ' + ${thresholdSure} + ', unsicher ≥ ' + ${thresholdUncertain} + ')'"></span>
+        <form th:if="${spotifyConnected}" th:action="@{/lists/{id}/match(id=${list.id()})}" method="post" class="inline">
+            <button type="submit" class="secondary">Diese Liste (neu) suchen</button>
+        </form>
+        <a th:unless="${spotifyConnected}" th:href="@{/spotify}">Spotify verbinden, um zu suchen &rarr;</a>
+    </div>
+
     <table class="data chart">
         <thead>
         <tr>
@@ -22,6 +37,7 @@
             <th class="num" title="Spins letzte Woche">LW</th>
             <th class="num" title="Spins vor 2 Wochen">2W</th>
             <th class="num">Total</th>
+            <th>Spotify (bester Treffer)</th>
         </tr>
         </thead>
         <tbody>
@@ -41,6 +57,41 @@
             <td class="num muted" th:text="${e.spinsLw()}">160</td>
             <td class="num muted" th:text="${e.spins2w()}">108</td>
             <td class="num" th:text="${e.spinsTotal()}">442</td>
+            <td class="match" th:with="m=${matches.get(e.id())}">
+                <th:block th:if="${m != null}">
+                    <th:block th:with="b=${m.best()}">
+                        <div th:if="${b != null}">
+                            <span th:text="${m.levelIcon()}">🟢</span>
+                            <a th:href="${m.url(b.externalId())}" target="_blank" rel="noopener"
+                               th:text="${b.songTitle()}">City of Angels</a>
+                            <span th:class="${m.levelCss()}"
+                                  th:text="${m.fmtScore(b.score())}">1.00</span>
+                            <div class="detail" th:text="${b.artists()} + ' · ' + (${b.album()} ?: '') + ' ' + ${m.fmtYear(b.releaseDate())}">
+                                Authentic Unlimited · Album 2026
+                            </div>
+                        </div>
+                        <div th:if="${b == null and m.search() != null and m.search().errorMessage() == null}" class="match-none">
+                            🔴 nichts gefunden
+                        </div>
+                        <div th:if="${m.search() != null and m.search().errorMessage() != null}" class="match-none"
+                             th:text="'⚠️ ' + ${m.search().errorMessage()}">Fehler</div>
+                        <div th:if="${m.search() == null}" class="muted">noch nicht gesucht</div>
+                    </th:block>
+                    <details th:if="${m.search() != null}">
+                        <summary class="detail" th:text="${m.others().size()} + ' weitere · Suche: ' + ${m.search().searchTerm()}">
+                            3 weitere
+                        </summary>
+                        <ol class="candidates">
+                            <li th:each="o : ${m.others()}">
+                                <a th:href="${m.url(o.externalId())}" target="_blank" rel="noopener"
+                                   th:text="${o.songTitle()}">Titel</a>
+                                <span class="muted" th:text="'– ' + ${o.artists()} + ' (' + ${m.fmtYear(o.releaseDate())} + ')'"></span>
+                                <span th:text="${m.fmtScore(o.score())}">0.71</span>
+                            </li>
+                        </ol>
+                    </details>
+                </th:block>
+            </td>
         </tr>
         </tbody>
     </table>

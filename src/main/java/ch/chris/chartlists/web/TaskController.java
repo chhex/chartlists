@@ -55,7 +55,7 @@ public class TaskController {
                 redirect.addFlashAttribute("info", code + " läuft bereits – bitte kurz warten.");
             } else if (r.failed()) {
                 redirect.addFlashAttribute("error", code + " fehlgeschlagen: " + r.message());
-            } else if ("CREATED".equals(r.outcome())) {
+            } else if ("CREATED".equals(r.outcome()) || "DONE".equals(r.outcome())) {
                 redirect.addFlashAttribute("success", code + ": " + r.message());
             } else {
                 redirect.addFlashAttribute("info", code + ": " + r.message());

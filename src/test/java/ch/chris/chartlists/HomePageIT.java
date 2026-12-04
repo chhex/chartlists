@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Smoke-Test: voller Context gegen echte Postgres, Migrationen laufen,
- * Startseite zeigt Status ("DB ok", Flyway V5), die drei Charts mit Site und Genres und den Link zu den Tasks.
+ * Startseite zeigt Status ("DB ok", Flyway V6), die drei Charts mit Site und Genres und den Link zu den Tasks.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -27,7 +27,7 @@ class HomePageIT extends AbstractIntegrationTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("DB ok")))
-                .andExpect(content().string(containsString("5 – datenmodell refactoring")))
+                .andExpect(content().string(containsString("6 – matcher")))
                 .andExpect(content().string(containsString("Bluegrass Today Weekly")))
                 .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
                 .andExpect(content().string(containsString("Bluegrass Today Gospel")))

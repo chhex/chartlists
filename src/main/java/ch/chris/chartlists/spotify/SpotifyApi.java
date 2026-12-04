@@ -12,6 +12,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -46,11 +47,40 @@ public class SpotifyApi {
         }
     }
 
+    /** Ein Track aus der Suche, auf das Noetige reduziert. */
+    public record Track(String id, String name, List<String> artists, String album, String releaseDate, String isrc) {
+    }
+
+    // Rohstruktur der Such-Antwort: {"tracks":{"items":[...]}}
+    record SearchResponse(SearchTracks tracks) {
+    }
+
+    record SearchTracks(List<RawTrack> items) {
+    }
+
+    record RawTrack(String id, String name, List<RawArtist> artists, RawAlbum album,
+                    @JsonProperty("external_ids") Map<String, String> externalIds) {
+    }
+
+    record RawArtist(String name) {
+    }
+
+    record RawAlbum(String name, @JsonProperty("release_date") String releaseDate) {
+    }
+
     /** Fehler von Spotify mit Status und (gekuerzter) Antwort, fuer verstaendliche Meldungen. */
     public static class SpotifyApiException extends RuntimeException {
+        private final int status;
+
         public SpotifyApiException(String what, RestClientResponseException e) {
             super(what + " fehlgeschlagen: HTTP " + e.getStatusCode().value() + " "
                     + abbreviate(e.getResponseBodyAsString()), e);
+            this.status = e.getStatusCode().value();
+        }
+
+        /** HTTP-Status, z.B. 429 = Rate-Limit. */
+        public int status() {
+            return status;
         }
 
         private static String abbreviate(String s) {
@@ -103,6 +133,37 @@ public class SpotifyApi {
                     .body(Me.class);
         } catch (RestClientResponseException e) {
             throw new SpotifyApiException("Profil laden (/me)", e);
+        }
+    }
+
+    /** Track-Suche; seit Feb 2026 maximal 10 Treffer pro Anfrage. */
+    public List<Track> searchTracks(String accessToken, String query, int limit) {
+        try {
+            SearchResponse r = api.get()
+                    .uri(u -> u.path("/search")
+                            .queryParam("q", query)
+                            .queryParam("type", "track")
+                            .queryParam("limit", Math.min(limit, 10))
+                            .queryParam("market", "from_token")
+                            .build())
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .retrieve()
+                    .body(SearchResponse.class);
+            if (r == null || r.tracks() == null || r.tracks().items() == null) {
+                return List.of();
+            }
+            return r.tracks().items().stream()
+                    .filter(t -> t != null && t.id() != null)
+                    .map(t -> new Track(
+                            t.id(),
+                            t.name(),
+                            t.artists() == null ? List.of() : t.artists().stream().map(RawArtist::name).toList(),
+                            t.album() == null ? null : t.album().name(),
+                            t.album() == null ? null : t.album().releaseDate(),
+                            t.externalIds() == null ? null : t.externalIds().get("isrc")))
+                    .toList();
+        } catch (RestClientResponseException e) {
+            throw new SpotifyApiException("Suche", e);
         }
     }
 

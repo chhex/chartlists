@@ -1,6 +1,7 @@
 package ch.chris.chartlists.chart;
 
 import ch.chris.chartlists.list.ChartListRepository;
+import ch.chris.chartlists.match.SearchBasisLinker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -33,15 +34,18 @@ public class ScrapeService {
     private final ChartListRepository lists;
     private final HtmlFetcher fetcher;
     private final Map<String, ChartParser> parsers;
+    private final SearchBasisLinker linker;
 
     public ScrapeService(ChartRepository charts,
                          ChartListRepository lists,
                          HtmlFetcher fetcher,
-                         List<ChartParser> parsers) {
+                         List<ChartParser> parsers,
+                         SearchBasisLinker linker) {
         this.charts = charts;
         this.lists = lists;
         this.fetcher = fetcher;
         this.parsers = parsers.stream().collect(Collectors.toMap(ChartParser::type, Function.identity()));
+        this.linker = linker;
     }
 
     @Transactional
@@ -69,6 +73,7 @@ public class ScrapeService {
         String title = chart.name() + " – " + TITLE_DATE.format(parsed.chartDate());
         long listId = lists.insertScrapedList(chart.id(), title, parsed.chartDate(), html);
         lists.insertEntries(listId, parsed.entries());
+        linker.linkUnlinkedEntries();
         log.info("{}: Liste '{}' mit {} Eintraegen gespeichert (id={})", chart.code(), title, count, listId);
         return new ScrapeResult(Outcome.CREATED, listId, parsed.chartDate(), count);
     }

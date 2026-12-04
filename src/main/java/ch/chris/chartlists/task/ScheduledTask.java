@@ -62,6 +62,7 @@ public record ScheduledTask(
             case "CREATED" -> "neue Liste gespeichert";
             case "ALREADY_EXISTS" -> "bereits vorhanden";
             case "FAILED" -> "Fehler";
+            case "DONE" -> "erledigt";
             default -> lastOutcome;
         };
     }
@@ -72,7 +73,7 @@ public record ScheduledTask(
             return "muted";
         }
         return switch (lastOutcome) {
-            case "CREATED" -> "ok";
+            case "CREATED", "DONE" -> "ok";
             case "FAILED" -> "err";
             default -> "muted";
         };

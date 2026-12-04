@@ -65,6 +65,11 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
         assertThat(entries.get(0).artist()).isEqualTo("Authentic Unlimited");
         assertThat(entries.get(6).currentRankDisplay()).isEqualTo("*26");
 
+        // jeder Eintrag ist mit seiner Suchbasis verknuepft (Schritt 5)
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM CHART_ENTRY WHERE CHART_LIST_ID = ? AND SEARCH_BASIS_ID IS NULL",
+                Integer.class, result.listId())).isZero();
+
         Integer rawLength = jdbc.queryForObject(
                 "SELECT length(raw_html) FROM chart_list WHERE id = ?", Integer.class, result.listId());
         assertThat(rawLength).isPositive();

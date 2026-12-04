@@ -23,8 +23,8 @@ Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Die
 1. Skelett + Deployment ✅
 2. Erster Scraper (Bluegrass Today Weekly), Liste ansehen ✅
 3. Alle drei Charts + Scheduler, Tasks-Seite ✅
-4. **Spotify-Anbindung (OAuth, Testplaylist)** ← aktueller Stand
-5. Matcher (nur anzeigen, Schwellenwert kalibrieren)
+4. Spotify-Anbindung (OAuth, Testplaylist) ✅
+5. **Matcher (nur protokollieren, Schwellen kalibrieren)** ← aktueller Stand
 6. Approval-Queue
 7. Playlist-Writer (rollend)
 
@@ -120,6 +120,22 @@ SITE ──1:n──► CHART (Reihe, z.B. Weekly; PERIODICITY) ──n:m── 
 Namenskonvention DB: Modellnamen in Grossbuchstaben mit `_` an Wortgrenzen
 (`ChartList` → `CHART_LIST`). Postgres speichert ungequotet klein; Abfragen
 funktionieren in beiden Schreibweisen.
+
+## Matcher (Schritt 5)
+
+```
+CHART_ENTRY ──n:0..1──► SEARCH_BASIS (Schlüssel fix, Suchbegriffe editierbar)
+                          └──1:n──► CHART_ENTRY_SEARCH (pro MUSIC_SERVICE) ──1:n──► CHART_ENTRY_SEARCH_RESULT
+```
+
+- Neue Chart-Einträge werden beim Scrapen mit ihrer `SEARCH_BASIS` verknüpft
+  (Schlüssel = normalisierter Artist/Titel; dieselbe Basis über Wochen und Charts)
+- Suche: zuerst `track:"Titel" artist:"Artist"`, sonst Freitext; max. 10 Treffer
+- Score 0–1 (60 % Titel, 40 % Artist, Jahr, Live/Karaoke-Abzug);
+  Ampel 🟢 ≥ `MATCH_THRESHOLD_SURE` (0.90), 🟡 ≥ `MATCH_THRESHOLD_UNCERTAIN` (0.60)
+- Task `MATCH_SPOTIFY` (vorerst inaktiv) sucht nur noch nie gesuchte Basen;
+  in der Listen-Detailansicht „Diese Liste (neu) suchen“ fürs Kalibrieren
+- Noch keine Bestätigung (`SEARCH_MATCH` kommt mit der Approval-Queue)
 
 ## Spotify
 
