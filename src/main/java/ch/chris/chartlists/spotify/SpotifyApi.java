@@ -136,7 +136,7 @@ public class SpotifyApi {
         }
     }
 
-    /** Track-Suche; seit Feb 2026 maximal 10 Treffer pro Anfrage. */
+    /** Track-Suche; seit Feb 2026 maximal 10 Treffer pro Anfrage. Markt = Land des Kontos. */
     public List<Track> searchTracks(String accessToken, String query, int limit) {
         try {
             SearchResponse r = api.get()
@@ -144,7 +144,9 @@ public class SpotifyApi {
                             .queryParam("q", query)
                             .queryParam("type", "track")
                             .queryParam("limit", Math.min(limit, 10))
-                            .queryParam("market", "from_token")
+                            // kein market-Parameter: mit Benutzer-Token gilt automatisch das Land
+                            // des Kontos. "from_token" ist seit Nov 2024 veraltet und fuehrt zu
+                            // 403 "Insufficient client scope".
                             .build())
                     .headers(h -> h.setBearerAuth(accessToken))
                     .retrieve()
