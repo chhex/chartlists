@@ -1,7 +1,7 @@
 package ch.chris.chartlists.task;
 
-import ch.chris.chartlists.source.ScrapeService;
-import ch.chris.chartlists.source.ScrapeService.ScrapeResult;
+import ch.chris.chartlists.chart.ScrapeService;
+import ch.chris.chartlists.chart.ScrapeService.ScrapeResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -57,7 +57,7 @@ public class TaskRunner {
         try {
             switch (task.taskType()) {
                 case "SCRAPE" -> {
-                    ScrapeResult r = scrapeService.scrape(task.sourceCode());
+                    ScrapeResult r = scrapeService.scrape(task.chartCode());
                     outcome = r.outcome().name();
                     listId = r.listId();
                     String date = DATE.format(r.chartDate());

@@ -1,11 +1,11 @@
-package ch.chris.chartlists.source;
+package ch.chris.chartlists.chart;
 
 import ch.chris.chartlists.AbstractIntegrationTest;
 import ch.chris.chartlists.list.ChartList;
 import ch.chris.chartlists.list.ChartListRepository;
-import ch.chris.chartlists.list.ListEntry;
-import ch.chris.chartlists.source.ScrapeService.Outcome;
-import ch.chris.chartlists.source.ScrapeService.ScrapeResult;
+import ch.chris.chartlists.list.ChartEntry;
+import ch.chris.chartlists.chart.ScrapeService.Outcome;
+import ch.chris.chartlists.chart.ScrapeService.ScrapeResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,7 +43,7 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
     @BeforeEach
     void clean() {
         jdbc.update("DELETE FROM chart_list");
-        jdbc.update("UPDATE source SET min_entries = 5 WHERE code = 'BGT_WEEKLY'");
+        jdbc.update("UPDATE CHART SET MIN_ENTRIES = 5 WHERE CODE = 'BGT_WEEKLY'");
     }
 
     @Test
@@ -61,9 +61,9 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
         assertThat(list.origin()).isEqualTo("SCRAPE");
         assertThat(list.entryCount()).isEqualTo(7);
 
-        List<ListEntry> entries = lists.findEntries(result.listId());
+        List<ChartEntry> entries = lists.findEntries(result.listId());
         assertThat(entries.get(0).artist()).isEqualTo("Authentic Unlimited");
-        assertThat(entries.get(6).rankTwDisplay()).isEqualTo("*26");
+        assertThat(entries.get(6).currentRankDisplay()).isEqualTo("*26");
 
         Integer rawLength = jdbc.queryForObject(
                 "SELECT length(raw_html) FROM chart_list WHERE id = ?", Integer.class, result.listId());
@@ -95,7 +95,7 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void unknownSourceIsRejected() {
+    void unknownChartIsRejected() {
         assertThatThrownBy(() -> scrapeService.scrape("GIBTS_NICHT"))
                 .isInstanceOf(IllegalArgumentException.class);
     }

@@ -14,19 +14,20 @@ import java.util.Optional;
 public class TaskRepository {
 
     /** Task + Quelle + letzter Lauf (LATERAL: pro Task genau der juengste task_run). */
+    /** Task + Chart + letzter Lauf (LATERAL: pro Task genau der juengste TASK_RUN). */
     private static final String TASK_SELECT = """
-            SELECT t.id, t.code, t.name, t.task_type, s.code AS source_code, s.name AS source_name,
-                   t.cron, t.enabled,
-                   r.started_at AS last_started_at, r.finished_at AS last_finished_at,
-                   r.outcome AS last_outcome, r.message AS last_message, r.chart_list_id AS last_list_id
-              FROM scheduled_task t
-              LEFT JOIN source s ON s.id = t.source_id
+            SELECT T.ID, T.CODE, T.NAME, T.TASK_TYPE, C.CODE AS CHART_CODE, C.NAME AS CHART_NAME,
+                   T.CRON, T.ENABLED,
+                   R.STARTED_AT AS LAST_STARTED_AT, R.FINISHED_AT AS LAST_FINISHED_AT,
+                   R.OUTCOME AS LAST_OUTCOME, R.MESSAGE AS LAST_MESSAGE, R.CHART_LIST_ID AS LAST_LIST_ID
+              FROM SCHEDULED_TASK T
+              LEFT JOIN CHART C ON C.ID = T.CHART_ID
               LEFT JOIN LATERAL (
-                    SELECT tr.started_at, tr.finished_at, tr.outcome, tr.message, tr.chart_list_id
-                      FROM task_run tr
-                     WHERE tr.task_id = t.id
-                     ORDER BY tr.started_at DESC, tr.id DESC
-                     LIMIT 1) r ON true
+                    SELECT TR.STARTED_AT, TR.FINISHED_AT, TR.OUTCOME, TR.MESSAGE, TR.CHART_LIST_ID
+                      FROM TASK_RUN TR
+                     WHERE TR.TASK_ID = T.ID
+                     ORDER BY TR.STARTED_AT DESC, TR.ID DESC
+                     LIMIT 1) R ON true
             """;
 
     private static final RowMapper<ScheduledTask> TASK_MAPPER = (rs, i) -> new ScheduledTask(
@@ -34,8 +35,8 @@ public class TaskRepository {
             rs.getString("code"),
             rs.getString("name"),
             rs.getString("task_type"),
-            rs.getString("source_code"),
-            rs.getString("source_name"),
+            rs.getString("CHART_CODE"),
+            rs.getString("CHART_NAME"),
             rs.getString("cron"),
             rs.getBoolean("enabled"),
             rs.getObject("last_started_at", OffsetDateTime.class),
@@ -51,11 +52,11 @@ public class TaskRepository {
     }
 
     public List<ScheduledTask> findAll() {
-        return jdbc.sql(TASK_SELECT + " ORDER BY t.id").query(TASK_MAPPER).list();
+        return jdbc.sql(TASK_SELECT + " ORDER BY T.ID").query(TASK_MAPPER).list();
     }
 
     public Optional<ScheduledTask> findByCode(String code) {
-        return jdbc.sql(TASK_SELECT + " WHERE t.code = :code")
+        return jdbc.sql(TASK_SELECT + " WHERE T.CODE = :code")
                 .param("code", code)
                 .query(TASK_MAPPER)
                 .optional();

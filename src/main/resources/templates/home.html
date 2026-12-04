@@ -6,20 +6,24 @@
 <main>
     <div th:replace="~{fragments :: flash}"></div>
 
-    <h2>Quellen</h2>
+    <h2>Charts</h2>
     <table class="data">
         <thead>
         <tr>
-            <th>Quelle</th>
-            <th>URL</th>
+            <th>Chart</th>
+            <th>Site</th>
+            <th>Periodizität</th>
+            <th>Genres</th>
             <th class="num" title="Weniger Einträge = Lauf schlägt fehl (Layout geändert?)">Min. Einträge</th>
         </tr>
         </thead>
         <tbody>
-        <tr th:each="s : ${sources}">
-            <td th:text="${s.name()}">Bluegrass Today Weekly</td>
-            <td><a th:href="${s.url()}" th:text="${s.url()}" target="_blank" rel="noopener">url</a></td>
-            <td class="num" th:text="${s.minEntries()}">20</td>
+        <tr th:each="c : ${charts}">
+            <td><a th:href="${c.url()}" th:text="${c.name()}" target="_blank" rel="noopener">Bluegrass Today Weekly</a></td>
+            <td th:text="${c.siteName()}">Bluegrass Today</td>
+            <td th:text="${c.periodicity()}">WEEKLY</td>
+            <td th:text="${c.genres()} ?: '–'">Bluegrass</td>
+            <td class="num" th:text="${c.minEntries()}">20</td>
         </tr>
         </tbody>
     </table>

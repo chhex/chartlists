@@ -1,6 +1,6 @@
-package ch.chris.chartlists.source;
+package ch.chris.chartlists.chart;
 
-import ch.chris.chartlists.source.ParsedChart.ParsedEntry;
+import ch.chris.chartlists.chart.ParsedChart.ParsedEntry;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;

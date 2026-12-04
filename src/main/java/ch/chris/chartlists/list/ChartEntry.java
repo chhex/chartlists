@@ -1,14 +1,15 @@
 package ch.chris.chartlists.list;
 
-public record ListEntry(
+/** Ein Eintrag einer ChartList, so wie der Chart ihn in dieser Woche geschrieben hat. */
+public record ChartEntry(
         long id,
         int listPosition,
-        Integer rankTw,
+        Integer currentRank,
         boolean tie,
-        String rankLw,
-        String rank2w,
+        String lastWeekRank,
+        String twoWeeksAgoRank,
         String artist,
-        String title,
+        String songTitle,
         String label,
         String songwriters,
         Integer spinsTw,
@@ -17,11 +18,11 @@ public record ListEntry(
         Integer spinsTotal) {
 
     /** Anzeige wie auf der Quelle: "*26" bei Ties. */
-    public String rankTwDisplay() {
-        if (rankTw == null) {
+    public String currentRankDisplay() {
+        if (currentRank == null) {
             return "";
         }
-        return (tie ? "*" : "") + rankTw;
+        return (tie ? "*" : "") + currentRank;
     }
 
 }

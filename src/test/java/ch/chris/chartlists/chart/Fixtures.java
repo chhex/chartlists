@@ -1,4 +1,4 @@
-package ch.chris.chartlists.source;
+package ch.chris.chartlists.chart;
 
 import java.io.IOException;
 import java.io.InputStream;
