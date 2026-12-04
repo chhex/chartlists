@@ -1,7 +1,13 @@
 package ch.chris.chartlists.web;
 
+import ch.chris.chartlists.list.ChartEntry;
 import ch.chris.chartlists.list.ChartList;
 import ch.chris.chartlists.list.ChartListRepository;
+import ch.chris.chartlists.match.MatchRepository;
+import ch.chris.chartlists.match.MatchRepository.SearchRow;
+import ch.chris.chartlists.match.MatchService;
+import ch.chris.chartlists.match.MatchService.Level;
+import ch.chris.chartlists.spotify.SpotifyService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,17 +20,32 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
 @Controller
 public class ListController {
 
     private static final Logger log = LoggerFactory.getLogger(ListController.class);
 
     private final ChartListRepository lists;
+    private final MatchRepository matches;
+    private final MatchService matchService;
+    private final SpotifyService spotify;
     private final boolean allowDelete;
 
     public ListController(ChartListRepository lists,
+                          MatchRepository matches,
+                          MatchService matchService,
+                          SpotifyService spotify,
                           @Value("${app.dev.allow-delete:false}") boolean allowDelete) {
         this.lists = lists;
+        this.matches = matches;
+        this.matchService = matchService;
+        this.spotify = spotify;
         this.allowDelete = allowDelete;
     }
 
@@ -38,10 +59,55 @@ public class ListController {
     public String detail(@PathVariable long id, Model model) {
         ChartList list = lists.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liste " + id + " nicht gefunden"));
+        List<ChartEntry> entries = lists.findEntries(id);
         model.addAttribute("list", list);
-        model.addAttribute("entries", lists.findEntries(id));
+        model.addAttribute("entries", entries);
         model.addAttribute("allowDelete", allowDelete);
+        addMatches(entries, model);
         return "list-detail";
+    }
+
+    /** Schritt 5: alle Suchbasen dieser Liste (erneut) in Spotify suchen - fuer die Kalibrierung. */
+    @PostMapping("/lists/{id}/match")
+    public String match(@PathVariable long id, RedirectAttributes redirect) {
+        try {
+            MatchService.Summary s = matchService.run(id, true);
+            redirect.addFlashAttribute("success", "Matching: " + s.text());
+        } catch (Exception e) {
+            log.warn("Matching fuer Liste {} fehlgeschlagen", id, e);
+            redirect.addFlashAttribute("error", "Matching fehlgeschlagen: " + e.getMessage());
+        }
+        return "redirect:/lists/" + id;
+    }
+
+    /** Pro Eintrag (Key = Eintrags-ID) das Such-Ergebnis plus Zaehler fuer die Zusammenfassung. */
+    private void addMatches(List<ChartEntry> entries, Model model) {
+        Map<Long, EntryMatch> byEntry = new HashMap<>();
+        Map<Level, Integer> counts = new EnumMap<>(Level.class);
+        for (Level l : Level.values()) {
+            counts.put(l, 0);
+        }
+        Long serviceId = matches.musicServiceId(MatchService.SPOTIFY).orElse(null);
+        if (serviceId != null) {
+            String template = matches.trackUrlTemplate(serviceId);
+            List<Long> basisIds = entries.stream().map(ChartEntry::searchBasisId).filter(Objects::nonNull)
+                    .distinct().toList();
+            Map<Long, SearchRow> searches = matches.latestSearches(serviceId, basisIds);
+            for (ChartEntry e : entries) {
+                SearchRow s = e.searchBasisId() == null ? null : searches.get(e.searchBasisId());
+                Level level = s == null ? Level.NOT_SEARCHED : matchService.level(s.bestScore(), s.errorMessage());
+                byEntry.put(e.id(), new EntryMatch(level, s, template));
+                counts.merge(level, 1, Integer::sum);
+            }
+        }
+        model.addAttribute("matches", byEntry);
+        model.addAttribute("countSure", counts.get(Level.SURE));
+        model.addAttribute("countUncertain", counts.get(Level.UNCERTAIN));
+        model.addAttribute("countNone", counts.get(Level.NONE) + counts.get(Level.ERROR));
+        model.addAttribute("countNotSearched", counts.get(Level.NOT_SEARCHED));
+        model.addAttribute("spotifyConnected", spotify.account().isPresent());
+        model.addAttribute("thresholdSure", EntryMatch.score(matchService.sureThreshold()));
+        model.addAttribute("thresholdUncertain", EntryMatch.score(matchService.uncertainThreshold()));
     }
 
     /** Entwicklungsphase: ganze Liste loeschen. Abschaltbar per app.dev.allow-delete=false. */

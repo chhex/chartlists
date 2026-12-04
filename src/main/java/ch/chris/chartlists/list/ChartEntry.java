@@ -15,7 +15,8 @@ public record ChartEntry(
         Integer spinsTw,
         Integer spinsLw,
         Integer spins2w,
-        Integer spinsTotal) {
+        Integer spinsTotal,
+        Long searchBasisId) {
 
     /** Anzeige wie auf der Quelle: "*26" bei Ties. */
     public String currentRankDisplay() {

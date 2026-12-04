@@ -40,7 +40,7 @@
             <td>
                 <div th:text="${t.lastRunDisplay()}">03.12.2026 09:15</div>
                 <div th:class="'detail ' + ${t.lastOutcomeCss()}" th:text="${t.lastOutcomeLabel()}">bereits vorhanden</div>
-                <div class="detail" th:if="${t.lastOutcome() == 'FAILED'}" th:text="${t.lastMessage()}">Fehlertext</div>
+                <div class="detail" th:if="${t.lastOutcome() == 'FAILED' or t.lastOutcome() == 'DONE'}" th:text="${t.lastMessage()}">Meldung</div>
                 <div class="detail" th:if="${t.lastListId() != null}">
                     <a th:href="@{/lists/{id}(id=${t.lastListId()})}">Liste ansehen</a>
                 </div>
