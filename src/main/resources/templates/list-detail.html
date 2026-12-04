@@ -26,12 +26,12 @@
         </thead>
         <tbody>
         <tr th:each="e : ${entries}">
-            <td class="num rank" th:text="${e.rankTwDisplay()}">1</td>
-            <td class="num muted" th:text="${e.rankLw()}">8</td>
-            <td class="num muted" th:text="${e.rank2w()}">15</td>
+            <td class="num rank" th:text="${e.currentRankDisplay()}">1</td>
+            <td class="num muted" th:text="${e.lastWeekRank()}">8</td>
+            <td class="num muted" th:text="${e.twoWeeksAgoRank()}">15</td>
             <td>
                 <div class="artist" th:text="${e.artist()}">Authentic Unlimited</div>
-                <div class="title" th:text="${e.title()}">City Of Angels</div>
+                <div class="title" th:text="${e.songTitle()}">City Of Angels</div>
                 <div class="detail">
                     <span th:if="${e.label()}" th:text="${e.label()}">Edisonic</span>
                     <span th:if="${e.songwriters()}" th:text="' · ' + ${e.songwriters()}">· John Colton Baker</span>

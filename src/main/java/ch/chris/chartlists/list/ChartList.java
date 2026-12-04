@@ -5,11 +5,11 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-/** Eine Liste (ohne Eintraege), z.B. "Bluegrass Today Weekly – 27.11.2026". */
+/** Eine datierte Veroeffentlichung eines Charts (ohne Eintraege), z.B. "Bluegrass Today Weekly – 27.11.2026". */
 public record ChartList(
         long id,
-        Long sourceId,
-        String sourceName,
+        Long chartId,
+        String chartName,
         String origin,
         String title,
         LocalDate chartDate,

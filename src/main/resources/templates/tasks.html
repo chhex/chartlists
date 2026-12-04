@@ -17,7 +17,7 @@
         <thead>
         <tr>
             <th>Task</th>
-            <th>Quelle</th>
+            <th>Chart</th>
             <th>Schedule</th>
             <th>Nächster Lauf</th>
             <th>Letzter Lauf</th>
@@ -31,7 +31,7 @@
                 <div class="artist" th:text="${t.name()}">Scrape Weekly</div>
                 <div class="detail" th:text="${t.code()}">SCRAPE_WEEKLY</div>
             </td>
-            <td th:text="${t.sourceName()} ?: '–'">Bluegrass Today Weekly</td>
+            <td th:text="${t.chartName()} ?: '–'">Bluegrass Today Weekly</td>
             <td>
                 <div th:text="${t.cronDescription()}">täglich 09:15</div>
                 <div class="detail"><code th:text="${t.cron()}">0 15 9 * * *</code></div>

@@ -110,6 +110,17 @@ Lauf. „Jetzt ausfuehren“ und Aktivieren/Deaktivieren wirken sofort (ohne Neu
   `UPDATE scheduled_task SET cron = '0 30 8 * * FRI' WHERE code = 'SCRAPE_GOSPEL';`
   (danach Task kurz deaktivieren/aktivieren oder App neu starten)
 
+## Datenmodell
+
+```
+SITE ──1:n──► CHART (Reihe, z.B. Weekly; PERIODICITY) ──n:m── MUSIC_GENRE
+                └──1:n──► CHART_LIST (datiert) ──1:n──► CHART_ENTRY
+```
+
+Namenskonvention DB: Modellnamen in Grossbuchstaben mit `_` an Wortgrenzen
+(`ChartList` → `CHART_LIST`). Postgres speichert ungequotet klein; Abfragen
+funktionieren in beiden Schreibweisen.
+
 ## Spotify
 
 Seite **Spotify**: genau ein Konto verbinden (das Ziel-Konto fuer die Playlists),

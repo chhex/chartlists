@@ -1,8 +1,8 @@
 package ch.chris.chartlists.task;
 
 import ch.chris.chartlists.AbstractIntegrationTest;
-import ch.chris.chartlists.source.Fixtures;
-import ch.chris.chartlists.source.HtmlFetcher;
+import ch.chris.chartlists.chart.Fixtures;
+import ch.chris.chartlists.chart.HtmlFetcher;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,7 +48,7 @@ class TaskPageIT extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM chart_list");
         jdbc.update("UPDATE scheduled_task SET enabled = true");
         // gekuerzte Fixture hat 7 Zeilen
-        jdbc.update("UPDATE source SET min_entries = 5 WHERE code = 'BGT_WEEKLY'");
+        jdbc.update("UPDATE CHART SET MIN_ENTRIES = 5 WHERE CODE = 'BGT_WEEKLY'");
     }
 
     @AfterEach

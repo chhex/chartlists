@@ -2,7 +2,7 @@ package ch.chris.chartlists.web;
 
 import ch.chris.chartlists.AbstractIntegrationTest;
 import ch.chris.chartlists.list.ChartListRepository;
-import ch.chris.chartlists.source.ParsedChart.ParsedEntry;
+import ch.chris.chartlists.chart.ParsedChart.ParsedEntry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,8 +37,8 @@ class ListDeleteIT extends AbstractIntegrationTest {
     /** Legt eine kleine Liste mit zwei Eintraegen fuer die Quelle BGT_WEEKLY an. */
     static long createList(JdbcTemplate jdbc, ChartListRepository lists) {
         jdbc.update("DELETE FROM chart_list");
-        Long sourceId = jdbc.queryForObject("SELECT id FROM source WHERE code = 'BGT_WEEKLY'", Long.class);
-        long listId = lists.insertScrapedList(sourceId, "Test-Liste", LocalDate.of(2026, 11, 27), "<html/>");
+        Long chartId = jdbc.queryForObject("SELECT ID FROM CHART WHERE CODE = 'BGT_WEEKLY'", Long.class);
+        long listId = lists.insertScrapedList(chartId, "Test-Liste", LocalDate.of(2026, 11, 27), "<html/>");
         lists.insertEntries(listId, List.of(
                 new ParsedEntry(1, 1, false, "8", "15", "A", "Song A", null, null, 10, null, null, 10),
                 new ParsedEntry(2, 2, false, "D", null, "B", "Song B", null, null, 9, null, null, 9)));
@@ -65,7 +65,7 @@ class ListDeleteIT extends AbstractIntegrationTest {
                 .andExpect(flash().attributeExists("success"));
 
         assertThat(lists.findById(listId)).isEmpty();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM list_entry", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM CHART_ENTRY", Integer.class)).isZero();
     }
 
 }

@@ -1,4 +1,4 @@
-package ch.chris.chartlists.source;
+package ch.chris.chartlists.chart;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -10,18 +10,18 @@ public record ParsedChart(LocalDate chartDate, List<ParsedEntry> entries) {
      * Ein Chart-Eintrag. Felder, die in der Quelle leer sein koennen, sind nullable.
      *
      * @param position Reihenfolge in der Liste (1..n), auch bei Ties eindeutig
-     * @param rankTw   Rang diese Woche; bei Ties haben mehrere Eintraege denselben Rang
-     * @param rankLw   Rang letzte Woche, roh (Zahl, "*Zahl", "D", "R" oder null)
-     * @param rank2w   Rang vor zwei Wochen, roh
+     * @param currentRank     Rang diese Woche; bei Ties haben mehrere Eintraege denselben Rang
+     * @param lastWeekRank    Rang letzte Woche, roh (Zahl, "*Zahl", "D", "R" oder null)
+     * @param twoWeeksAgoRank Rang vor zwei Wochen, roh
      */
     public record ParsedEntry(
             int position,
-            Integer rankTw,
+            Integer currentRank,
             boolean tie,
-            String rankLw,
-            String rank2w,
+            String lastWeekRank,
+            String twoWeeksAgoRank,
             String artist,
-            String title,
+            String songTitle,
             String label,
             String songwriters,
             Integer spinsTw,

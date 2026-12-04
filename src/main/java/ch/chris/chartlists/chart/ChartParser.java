@@ -1,13 +1,13 @@
-package ch.chris.chartlists.source;
+package ch.chris.chartlists.chart;
 
 /**
  * Wandelt das HTML einer Quelle in eine {@link ParsedChart}.
  * Pro Website-Layout eine Implementierung; welche zustaendig ist, steht in
- * {@code source.parser}.
+ * {@code CHART.PARSER}.
  */
 public interface ChartParser {
 
-    /** Schluessel, wie er in {@code source.parser} steht, z.B. "BGT_CHART". */
+    /** Schluessel, wie er in {@code CHART.PARSER} steht, z.B. "BGT_CHART". */
     String type();
 
     /** @throws ChartParseException wenn die erwartete Struktur fehlt */

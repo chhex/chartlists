@@ -1,7 +1,7 @@
 package ch.chris.chartlists.web;
 
 import ch.chris.chartlists.list.ChartListRepository;
-import ch.chris.chartlists.source.SourceRepository;
+import ch.chris.chartlists.chart.ChartRepository;
 import ch.chris.chartlists.spotify.SpotifyService;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
@@ -16,7 +16,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Startseite: Quellen, neueste Listen, Systemstatus. Scrapen geschieht ueber die Tasks-Seite.
+ * Startseite: Charts, neueste Listen, Systemstatus. Scrapen geschieht ueber die Tasks-Seite.
  */
 @Controller
 public class HomeController {
@@ -27,20 +27,20 @@ public class HomeController {
     private final JdbcTemplate jdbc;
     private final ObjectProvider<Flyway> flyway;
     private final ObjectProvider<BuildProperties> buildProperties;
-    private final SourceRepository sources;
+    private final ChartRepository charts;
     private final ChartListRepository lists;
     private final SpotifyService spotify;
 
     public HomeController(JdbcTemplate jdbc,
                           ObjectProvider<Flyway> flyway,
                           ObjectProvider<BuildProperties> buildProperties,
-                          SourceRepository sources,
+                          ChartRepository charts,
                           ChartListRepository lists,
                           SpotifyService spotify) {
         this.jdbc = jdbc;
         this.flyway = flyway;
         this.buildProperties = buildProperties;
-        this.sources = sources;
+        this.charts = charts;
         this.lists = lists;
         this.spotify = spotify;
     }
@@ -48,7 +48,7 @@ public class HomeController {
     @GetMapping("/")
     public String home(Model model) {
         addStatus(model);
-        model.addAttribute("sources", sources.findAll());
+        model.addAttribute("charts", charts.findAll());
         model.addAttribute("recentLists", lists.findRecent(10));
         model.addAttribute("spotifyConfigured", spotify.configured());
         model.addAttribute("spotifyConnected", spotify.account().isPresent());
