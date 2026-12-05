@@ -26,7 +26,22 @@ Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Die
 4. Spotify-Anbindung (OAuth, Testplaylist) ✅
 5. Matcher (Suchreihe, Score, Schwellen kalibriert) ✅
 6. SEARCH_MATCH (Status) + Approval-Queue ✅
-7. **Playlist-Writer (rollend)** ← aktueller Stand
+7. Playlist-Writer (rollend, öffentlich) ✅
+
+## Ideen / nächste Schritte
+
+1. **Login für Aktionen** – App öffentlich lesbar (Übersicht, Listen, Queue ohne Knöpfe);
+   Tasks, Spotify und alle Aktionen nur mit Google-Login (erlaubte E-Mails in `.env`), CSRF-Schutz;
+   danach Cloudflare Access abschalten
+2. **Jahres-Chart** aus den Weekly-Daten (Spins summiert), z. B. „Bluegrass Today 2026“ – abgeleitete Liste
+   (`CHART_LIST.ORIGIN = 'DERIVED'`)
+3. **Kombinierte Playlist** aus Weekly, Grassicana und Gospel
+4. **Aufsteiger-Playlist** – die Songs mit dem stärksten Anstieg der letzten Wochen
+5. **Neue Quellen** – Blues, Salsa, Bachata, Folk, weitere Bluegrass-Sites; dafür das Modell für andere
+   Spalten und Perioden öffnen (`PREVIOUS_RANK` statt `LAST_WEEK_RANK` …) und dabei die
+   Bluegrass Today **Monthly** mitnehmen. Pro Quelle vorher prüfen: öffentlich zugänglich?
+   Auslesen erlaubt? Wie gut matcht das Genre auf Spotify?
+6. **MusicBrainz/ISRC** – objektive Song-Identität: ISRC aus dem Match → MusicBrainz-ID an der Suchbasis
 
 ## Stack
 
