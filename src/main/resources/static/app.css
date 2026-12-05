@@ -132,8 +132,27 @@ td.match { min-width: 16rem; }
 .match-sure { color: var(--ok); font-weight: 600; }
 .match-uncertain { color: #9a6700; font-weight: 600; }
 .match-none { color: var(--err); }
-.status { font-size: .8rem; padding: 0 .35rem; border-radius: .25rem; }
-.status-valid { background: #e6f4ea; color: var(--ok); }
-.status-open { background: #fff4e0; color: #9a6700; }
+.match-status { font-size: .8rem; padding: 0 .35rem; border-radius: .25rem; }
+.match-status-valid { background: #e6f4ea; color: var(--ok); }
+.match-status-open { background: #fff4e0; color: #9a6700; }
 details summary { cursor: pointer; }
 ol.candidates { margin: .3rem 0 0; padding-left: 1.2rem; font-size: .85rem; }
+
+/* Approval-Queue */
+.nav .badge {
+    display: inline-block; margin-left: .3rem; padding: 0 .4rem; border-radius: .6rem;
+    background: #9a6700; color: #fff; font-size: .75rem; font-weight: 600;
+}
+button.small { padding: .15rem .5rem; font-size: .8rem; }
+form.row { display: flex; gap: .4rem; margin: .4rem 0; flex-wrap: wrap; }
+form.row input[type=text] {
+    flex: 1 1 12rem; padding: .3rem .4rem; border: 1px solid var(--line); border-radius: .3rem; font: inherit;
+}
+.match-actions ol.candidates li { margin: .15rem 0; }
+.queue-item {
+    background: #fff; border: 1px solid var(--line); border-radius: .5rem; padding: .8rem 1rem; margin: 1rem 0;
+}
+.queue-item h3 { margin: 0 0 .2rem; font-size: 1.05rem; }
+.queue-item .where { font-size: .85rem; color: var(--muted); margin-bottom: .4rem; }
+.queue-item .footer { display: flex; justify-content: flex-end; margin-top: .4rem; }
+tr.skipped td { opacity: .55; }

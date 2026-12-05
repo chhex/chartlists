@@ -127,6 +127,34 @@ public class MatchService {
     }
 
     /**
+     * Suchbegriffe einer Basis korrigieren und sofort neu suchen. Der bisherige Match wird zuerst
+     * zurueckgesetzt (OPEN) - wer korrigiert, will ein neues Ergebnis. Sicher -> AUTO, sonst bleibt OPEN.
+     * @return Ampel der neuen Suche
+     */
+    public Level correctAndSearch(long basisId, String artist, String title) {
+        if (artist == null || artist.isBlank() || title == null || title.isBlank()) {
+            throw new IllegalArgumentException("Artist und Titel dürfen nicht leer sein");
+        }
+        long serviceId = spotifyServiceId();
+        String token = spotify.accessToken();   // vor dem Aendern pruefen: ohne Konto keine Korrektur
+        repo.correct(basisId, artist.trim(), title.trim());
+        repo.reset(basisId, serviceId);
+        SearchBasis b = repo.basis(basisId)
+                .orElseThrow(() -> new IllegalArgumentException("Suchbasis " + basisId + " nicht gefunden"));
+        try {
+            return level(searchOne(serviceId, token, b), null);
+        } catch (SpotifyApiException e) {
+            repo.insertSearch(b.id(), serviceId, queries(b).get(0), 0, null, e.getMessage());
+            return Level.ERROR;
+        }
+    }
+
+    public long spotifyServiceId() {
+        return repo.musicServiceId(SPOTIFY)
+                .orElseThrow(() -> new IllegalStateException("Dienst SPOTIFY fehlt oder ist deaktiviert"));
+    }
+
+    /**
      * Sucht eine Basis mit einer Reihe von Abfragen (siehe {@link #queries}), bis ein Treffer
      * "sicher" ist. Die Treffer aller Versuche werden zusammengefuehrt, bewertet und die besten
      * {@value #LIMIT} gespeichert. Als Suchbegriff wird die Abfrage gespeichert, die den besten
@@ -146,7 +174,7 @@ public class MatchService {
                 }
                 double score = MatchScorer.score(b.searchArtist(), b.searchTitle(), b.firstSeen(),
                         t.name(), t.artists(), t.releaseDate());
-                byTrack.put(t.id(), new ResultRow(0, score, t.id(), t.name(), String.join(", ", t.artists()),
+                byTrack.put(t.id(), new ResultRow(null, 0, score, t.id(), t.name(), String.join(", ", t.artists()),
                         t.album(), t.releaseDate(), t.isrc()));
                 foundBy.put(t.id(), q);
             }
@@ -168,7 +196,7 @@ public class MatchService {
         long bestResultId = 0;
         for (int i = 0; i < rows.size(); i++) {
             ResultRow r = rows.get(i);
-            long id = repo.insertResult(searchId, new ResultRow(i + 1, r.score(), r.externalId(), r.songTitle(),
+            long id = repo.insertResult(searchId, new ResultRow(null, i + 1, r.score(), r.externalId(), r.songTitle(),
                     r.artists(), r.album(), r.releaseDate(), r.isrc()));
             if (i == 0) {
                 bestResultId = id;

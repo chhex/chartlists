@@ -48,7 +48,8 @@ public class ChartListRepository {
             rs.getObject("SPINS_LW", Integer.class),
             rs.getObject("SPINS_2W", Integer.class),
             rs.getObject("SPINS_TOTAL", Integer.class),
-            rs.getObject("SEARCH_BASIS_ID", Long.class));
+            rs.getObject("SEARCH_BASIS_ID", Long.class),
+            rs.getObject("SKIPPED_AT", OffsetDateTime.class));
 
     private final JdbcClient jdbc;
 

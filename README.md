@@ -155,6 +155,19 @@ CHART_ENTRY ──n:0..1──► SEARCH_BASIS (Schlüssel fix, Suchbegriffe edi
   neue Suche nur unsicher ist; APPROVED/MANUAL_LINK fasst der Matcher nie an.
   Rückverfolgung zur Liste über `CHART_LIST → CHART_ENTRY → SEARCH_BASIS → SEARCH_MATCH`.
 
+## Approval-Queue (Schritt 6)
+
+- `/queue`: Songs der **aktuellen** Listen (pro Chart die neueste) mit Match `OPEN` oder `ERROR`,
+  pro Song einmal, mit allen Charts/Rängen, in denen er steht. Zähler in der Navigation.
+- Aktionen (in der Queue und in der Listen-Ansicht unter „bearbeiten“):
+  - ✅ Kandidat übernehmen → `APPROVED`
+  - ✏️ Spotify-Link einfügen (`open.spotify.com/track/…`, `spotify:track:…` oder ID) → `MANUAL_LINK`
+  - 🔎 Suchbegriff korrigieren → `SEARCH_BASIS` geändert (`CORRECTED`), Match zurückgesetzt, sofort neu gesucht
+  - ↩️ Zurücksetzen (nur Listen-Ansicht) → `OPEN`, Song wartet wieder in der Queue
+  - ❌ Diese Woche nicht → `CHART_ENTRY.SKIPPED_AT` auf den Einträgen der aktuellen Listen;
+    nächste Woche erscheint der Song wieder (kein Gedächtnis). In der Liste rückgängig zu machen.
+- Was nicht entschieden wird, bleibt in der Queue; die Playlist wird ohne diese Songs geschrieben.
+
 ## Spotify
 
 Seite **Spotify**: genau ein Konto verbinden (das Ziel-Konto fuer die Playlists),

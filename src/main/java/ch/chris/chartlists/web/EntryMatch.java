@@ -26,7 +26,7 @@ public record EntryMatch(Level level, SearchRow search, MatchRow match, String t
     }
 
     public String statusCss() {
-        return match != null && match.status().valid() ? "status status-valid" : "status status-open";
+        return match != null && match.status().valid() ? "match-status match-status-valid" : "match-status match-status-open";
     }
 
     /** Der gueltige Match zeigt auf einen anderen Track als der beste Treffer der letzten Suche. */
