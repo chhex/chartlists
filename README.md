@@ -24,8 +24,8 @@ Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Die
 2. Erster Scraper (Bluegrass Today Weekly), Liste ansehen ✅
 3. Alle drei Charts + Scheduler, Tasks-Seite ✅
 4. Spotify-Anbindung (OAuth, Testplaylist) ✅
-5. **Matcher (nur protokollieren, Schwellen kalibrieren)** ← aktueller Stand
-6. Approval-Queue
+5. Matcher (Suchreihe, Score, Schwellen kalibriert) ✅
+6. **SEARCH_MATCH (Status) + Approval-Queue** ← aktueller Stand
 7. Playlist-Writer (rollend)
 
 ## Stack
@@ -141,7 +141,19 @@ CHART_ENTRY ──n:0..1──► SEARCH_BASIS (Schlüssel fix, Suchbegriffe edi
   Ampel 🟢 ≥ `MATCH_THRESHOLD_SURE` (0.90), 🟡 ≥ `MATCH_THRESHOLD_UNCERTAIN` (0.60)
 - Task `MATCH_SPOTIFY` (vorerst inaktiv) sucht nur noch nie gesuchte Basen;
   in der Listen-Detailansicht „Diese Liste (neu) suchen“ fürs Kalibrieren
-- Noch keine Bestätigung (`SEARCH_MATCH` kommt mit der Approval-Queue)
+- `SEARCH_MATCH` (eine Zeile pro Suchbasis + Dienst, entsteht mit der ersten Suche) hält fest, was gilt:
+
+  | Status | Bedeutung | Track-ID | Playlist |
+  |---|---|---|---|
+  | `AUTO` | sicherer Treffer | ✔︎ | ✔︎ |
+  | `APPROVED` | Kandidat von Hand bestätigt | ✔︎ | ✔︎ |
+  | `MANUAL_LINK` | Link von Hand eingefügt | ✔︎ | ✔︎ |
+  | `OPEN` | kein sicherer Treffer → Queue | – | – |
+  | `ERROR` | bisher nur Fehler → Queue, wird erneut gesucht | – | – |
+
+  Regeln: Fehler überschreiben nie einen bestehenden Match; AUTO bleibt AUTO, auch wenn eine
+  neue Suche nur unsicher ist; APPROVED/MANUAL_LINK fasst der Matcher nie an.
+  Rückverfolgung zur Liste über `CHART_LIST → CHART_ENTRY → SEARCH_BASIS → SEARCH_MATCH`.
 
 ## Spotify
 

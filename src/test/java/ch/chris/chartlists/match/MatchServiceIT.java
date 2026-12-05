@@ -222,6 +222,115 @@ class MatchServiceIT extends AbstractIntegrationTest {
         return id;
     }
 
+    // ---- SEARCH_MATCH --------------------------------------------------------------------------
+
+    private String status(String keyTitle) {
+        return jdbc.queryForObject("""
+                SELECT M.STATUS FROM SEARCH_MATCH M JOIN SEARCH_BASIS B ON B.ID = M.SEARCH_BASIS_ID
+                 WHERE B.KEY_TITLE = ?""", String.class, keyTitle);
+    }
+
+    private String externalId(String keyTitle) {
+        return jdbc.queryForObject("""
+                SELECT M.EXTERNAL_ID FROM SEARCH_MATCH M JOIN SEARCH_BASIS B ON B.ID = M.SEARCH_BASIS_ID
+                 WHERE B.KEY_TITLE = ?""", String.class, keyTitle);
+    }
+
+    private static SpotifyApiException forbidden() {
+        return new SpotifyApiException("Suche", HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden",
+                HttpHeaders.EMPTY, new byte[0], null));
+    }
+
+    @Test
+    void searchCreatesMatchWithStatus() {
+        matchService.run(null, false);
+
+        assertThat(count("SELECT count(*) FROM SEARCH_MATCH")).isEqualTo(3);
+        assertThat(status("city of angels")).isEqualTo("AUTO");
+        assertThat(externalId("city of angels")).isEqualTo("t1");
+        assertThat(status("nowhere song")).isEqualTo("OPEN");
+        assertThat(externalId("nowhere song")).isNull();
+        // AUTO zeigt auf den gespeicherten besten Treffer
+        assertThat(count("""
+                SELECT count(*) FROM SEARCH_MATCH M JOIN CHART_ENTRY_SEARCH_RESULT R
+                  ON R.ID = M.CHART_ENTRY_SEARCH_RESULT_ID WHERE R.RANK = 1 AND R.EXTERNAL_ID = M.EXTERNAL_ID"""))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void errorOnlyWithoutExistingMatchAndIsRetried() {
+        when(api.searchTracks(eq("acc"), anyString(), eq(10))).thenThrow(forbidden());
+        matchService.run(null, false);
+        assertThat(count("SELECT count(*) FROM SEARCH_MATCH WHERE STATUS = 'ERROR'")).isEqualTo(3);
+
+        // ERROR gilt als "noch zu suchen"; eine erfolgreiche Suche loest ERROR ab
+        when(api.searchTracks(eq("acc"), anyString(), eq(10))).thenReturn(
+                List.of(track("t1", "City of Angels", "Authentic Unlimited", "2026")));
+        assertThat(matchService.run(null, false).searched()).isEqualTo(3);
+        assertThat(status("city of angels")).isEqualTo("AUTO");
+        assertThat(status("nowhere song")).isEqualTo("OPEN");
+    }
+
+    @Test
+    void errorNeverOverwritesExistingMatch() {
+        matchService.run(null, false);
+        when(api.searchTracks(eq("acc"), anyString(), eq(10))).thenThrow(forbidden());
+
+        matchService.run(listId, true);
+
+        assertThat(status("city of angels")).isEqualTo("AUTO");
+        assertThat(externalId("city of angels")).isEqualTo("t1");
+        assertThat(status("nowhere song")).isEqualTo("OPEN");
+    }
+
+    @Test
+    void autoStaysAutoWhenResearchIsOnlyUncertain() {
+        matchService.run(null, false);
+        when(api.searchTracks(eq("acc"), anyString(), eq(10))).thenReturn(List.of());
+
+        matchService.run(listId, true);
+
+        assertThat(status("city of angels")).isEqualTo("AUTO");
+        assertThat(externalId("city of angels")).isEqualTo("t1");
+    }
+
+    @Test
+    void manualDecisionsAreNeverTouchedByMatcher() {
+        matchService.run(null, false);
+        jdbc.update("""
+                UPDATE SEARCH_MATCH SET STATUS = 'MANUAL_LINK', EXTERNAL_ID = 'mine', CHART_ENTRY_SEARCH_RESULT_ID = NULL
+                 WHERE SEARCH_BASIS_ID = (SELECT ID FROM SEARCH_BASIS WHERE KEY_TITLE = 'city of angels')""");
+        jdbc.update("""
+                UPDATE SEARCH_MATCH SET STATUS = 'APPROVED', EXTERNAL_ID = 'picked'
+                 WHERE SEARCH_BASIS_ID = (SELECT ID FROM SEARCH_BASIS WHERE KEY_TITLE = 'nowhere song')""");
+
+        matchService.run(listId, true);
+
+        assertThat(status("city of angels")).isEqualTo("MANUAL_LINK");
+        assertThat(externalId("city of angels")).isEqualTo("mine");
+        assertThat(status("nowhere song")).isEqualTo("APPROVED");
+        assertThat(externalId("nowhere song")).isEqualTo("picked");
+    }
+
+    @Test
+    void validStatusRequiresExternalId() {
+        matchService.run(null, false);
+        assertThatThrownBy(() -> jdbc.update("UPDATE SEARCH_MATCH SET STATUS = 'APPROVED' WHERE EXTERNAL_ID IS NULL"))
+                .hasMessageContaining("ck_search_match_external_id");
+    }
+
+    @Test
+    void listDetailShowsMatchStatus() throws Exception {
+        matchService.run(null, false);
+
+        mvc.perform(get("/lists/{id}", listId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("✔︎ auto")))
+                .andExpect(content().string(containsString("⏳ offen")))
+                .andExpect(content().string(containsString("✔︎ 2 auto")))
+                .andExpect(content().string(containsString("⏳ 1 offen")));
+    }
+
     @Test
     void withoutSpotifyAccountMatchingFailsClearly() {
         accounts.delete();

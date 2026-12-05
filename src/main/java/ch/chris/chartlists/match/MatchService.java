@@ -19,8 +19,9 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Schritt 5: sucht Suchbasen in Spotify (Suchreihe) und protokolliert die Treffer mit Score.
- * Entscheidet nichts und schreibt nichts in Playlists.
+ * Sucht Suchbasen in Spotify (Suchreihe), protokolliert die Treffer mit Score und fuehrt den
+ * {@code SEARCH_MATCH} nach: sicher -> AUTO, sonst OPEN, Fehler -> ERROR (nur ohne bestehenden Match).
+ * Von Hand Entschiedenes bleibt unangetastet. Schreibt nichts in Playlists.
  */
 @Service
 public class MatchService {
@@ -112,6 +113,7 @@ public class MatchService {
             } catch (SpotifyApiException e) {
                 errors++;
                 repo.insertSearch(b.id(), serviceId, queries(b).get(0), 0, null, e.getMessage());
+                repo.matchError(b.id(), serviceId);
                 if (e.status() == 429) {
                     rateLimited = true;
                     log.warn("Spotify-Rate-Limit erreicht nach {} Suchen – Abbruch", searched);
@@ -163,10 +165,19 @@ public class MatchService {
         Double best = rows.isEmpty() ? null : rows.get(0).score();
         String term = rows.isEmpty() ? String.join(" | ", tried) : foundBy.get(rows.get(0).externalId());
         long searchId = repo.insertSearch(b.id(), serviceId, term, rows.size(), best, null);
+        long bestResultId = 0;
         for (int i = 0; i < rows.size(); i++) {
             ResultRow r = rows.get(i);
-            repo.insertResult(searchId, new ResultRow(i + 1, r.score(), r.externalId(), r.songTitle(),
+            long id = repo.insertResult(searchId, new ResultRow(i + 1, r.score(), r.externalId(), r.songTitle(),
                     r.artists(), r.album(), r.releaseDate(), r.isrc()));
+            if (i == 0) {
+                bestResultId = id;
+            }
+        }
+        if (best != null && best >= sureThreshold) {
+            repo.matchAuto(b.id(), serviceId, rows.get(0).externalId(), bestResultId);
+        } else {
+            repo.matchOpen(b.id(), serviceId);
         }
         return best;
     }

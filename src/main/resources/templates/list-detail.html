@@ -26,6 +26,13 @@
         <a th:unless="${spotifyConnected}" th:href="@{/spotify}">Spotify verbinden, um zu suchen &rarr;</a>
     </div>
 
+    <div class="match-summary">
+        <strong>Für Playlist:</strong>
+        <span th:text="'✔︎ ' + ${countAuto} + ' auto'">✔︎ 45 auto</span> ·
+        <span th:text="'✔︎ ' + ${countConfirmed} + ' bestätigt'">✔︎ 1 bestätigt</span> ·
+        <span th:text="'⏳ ' + ${countOpen} + ' offen'">⏳ 2 offen</span>
+    </div>
+
     <table class="data chart">
         <thead>
         <tr>
@@ -77,6 +84,11 @@
                              th:text="'⚠️ ' + ${m.search().errorMessage()}">Fehler</div>
                         <div th:if="${m.search() == null}" class="muted">noch nicht gesucht</div>
                     </th:block>
+                    <div th:if="${m.statusLabel() != null}">
+                        <span th:class="${m.statusCss()}" th:text="${m.statusLabel()}">✔︎ auto</span>
+                        <a th:if="${m.matchDiffersFromBest()}" th:href="${m.url(m.match().externalId())}"
+                           target="_blank" rel="noopener" class="detail">gültiger Match ↗</a>
+                    </div>
                     <details th:if="${m.search() != null}">
                         <summary class="detail" th:text="${m.others().size()} + ' weitere · Suche: ' + ${m.search().searchTerm()}">
                             3 weitere
