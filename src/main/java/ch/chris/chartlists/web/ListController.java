@@ -4,6 +4,8 @@ import ch.chris.chartlists.list.ChartEntry;
 import ch.chris.chartlists.list.ChartList;
 import ch.chris.chartlists.list.ChartListRepository;
 import ch.chris.chartlists.match.MatchRepository;
+import ch.chris.chartlists.match.MatchRepository.MatchRow;
+import ch.chris.chartlists.match.MatchRepository.MatchStatus;
 import ch.chris.chartlists.match.MatchRepository.SearchRow;
 import ch.chris.chartlists.match.MatchService;
 import ch.chris.chartlists.match.MatchService.Level;
@@ -87,17 +89,26 @@ public class ListController {
         for (Level l : Level.values()) {
             counts.put(l, 0);
         }
+        Map<MatchStatus, Integer> statusCounts = new EnumMap<>(MatchStatus.class);
+        for (MatchStatus st : MatchStatus.values()) {
+            statusCounts.put(st, 0);
+        }
         Long serviceId = matches.musicServiceId(MatchService.SPOTIFY).orElse(null);
         if (serviceId != null) {
             String template = matches.trackUrlTemplate(serviceId);
             List<Long> basisIds = entries.stream().map(ChartEntry::searchBasisId).filter(Objects::nonNull)
                     .distinct().toList();
             Map<Long, SearchRow> searches = matches.latestSearches(serviceId, basisIds);
+            Map<Long, MatchRow> current = matches.matches(serviceId, basisIds);
             for (ChartEntry e : entries) {
                 SearchRow s = e.searchBasisId() == null ? null : searches.get(e.searchBasisId());
+                MatchRow m = e.searchBasisId() == null ? null : current.get(e.searchBasisId());
                 Level level = s == null ? Level.NOT_SEARCHED : matchService.level(s.bestScore(), s.errorMessage());
-                byEntry.put(e.id(), new EntryMatch(level, s, template));
+                byEntry.put(e.id(), new EntryMatch(level, s, m, template));
                 counts.merge(level, 1, Integer::sum);
+                if (m != null) {
+                    statusCounts.merge(m.status(), 1, Integer::sum);
+                }
             }
         }
         model.addAttribute("matches", byEntry);
@@ -105,6 +116,10 @@ public class ListController {
         model.addAttribute("countUncertain", counts.get(Level.UNCERTAIN));
         model.addAttribute("countNone", counts.get(Level.NONE) + counts.get(Level.ERROR));
         model.addAttribute("countNotSearched", counts.get(Level.NOT_SEARCHED));
+        model.addAttribute("countAuto", statusCounts.get(MatchStatus.AUTO));
+        model.addAttribute("countConfirmed",
+                statusCounts.get(MatchStatus.APPROVED) + statusCounts.get(MatchStatus.MANUAL_LINK));
+        model.addAttribute("countOpen", statusCounts.get(MatchStatus.OPEN) + statusCounts.get(MatchStatus.ERROR));
         model.addAttribute("spotifyConnected", spotify.account().isPresent());
         model.addAttribute("thresholdSure", EntryMatch.score(matchService.sureThreshold()));
         model.addAttribute("thresholdUncertain", EntryMatch.score(matchService.uncertainThreshold()));

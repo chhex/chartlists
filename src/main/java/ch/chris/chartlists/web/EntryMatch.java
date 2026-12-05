@@ -1,5 +1,6 @@
 package ch.chris.chartlists.web;
 
+import ch.chris.chartlists.match.MatchRepository.MatchRow;
 import ch.chris.chartlists.match.MatchRepository.ResultRow;
 import ch.chris.chartlists.match.MatchRepository.SearchRow;
 import ch.chris.chartlists.match.MatchService.Level;
@@ -7,8 +8,32 @@ import ch.chris.chartlists.match.MatchService.Level;
 import java.util.List;
 import java.util.Locale;
 
-/** Anzeige-Modell: Such-Ergebnis eines Chart-Eintrags in einem Dienst. */
-public record EntryMatch(Level level, SearchRow search, String trackUrlTemplate) {
+/** Anzeige-Modell: Such-Ergebnis und gueltiger Match eines Chart-Eintrags in einem Dienst. */
+public record EntryMatch(Level level, SearchRow search, MatchRow match, String trackUrlTemplate) {
+
+    /** Status-Text fuer die Anzeige, null = noch kein Match. */
+    public String statusLabel() {
+        if (match == null) {
+            return null;
+        }
+        return switch (match.status()) {
+            case AUTO -> "✔︎ auto";
+            case APPROVED -> "✔︎ bestätigt";
+            case MANUAL_LINK -> "✔︎ Link";
+            case OPEN -> "⏳ offen";
+            case ERROR -> "⚠️ Fehler";
+        };
+    }
+
+    public String statusCss() {
+        return match != null && match.status().valid() ? "status status-valid" : "status status-open";
+    }
+
+    /** Der gueltige Match zeigt auf einen anderen Track als der beste Treffer der letzten Suche. */
+    public boolean matchDiffersFromBest() {
+        return match != null && match.externalId() != null
+                && (best() == null || !match.externalId().equals(best().externalId()));
+    }
 
     public String levelCss() {
         return switch (level) {

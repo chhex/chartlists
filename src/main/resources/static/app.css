@@ -132,5 +132,8 @@ td.match { min-width: 16rem; }
 .match-sure { color: var(--ok); font-weight: 600; }
 .match-uncertain { color: #9a6700; font-weight: 600; }
 .match-none { color: var(--err); }
+.status { font-size: .8rem; padding: 0 .35rem; border-radius: .25rem; }
+.status-valid { background: #e6f4ea; color: var(--ok); }
+.status-open { background: #fff4e0; color: #9a6700; }
 details summary { cursor: pointer; }
 ol.candidates { margin: .3rem 0 0; padding-left: 1.2rem; font-size: .85rem; }
