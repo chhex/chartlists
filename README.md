@@ -1,5 +1,5 @@
 # chartlists
-
+[![CI/CD](https://github.com/chhex/chartlists/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/chhex/chartlists/actions/workflows/ci-cd.yml)
 Musik-Charts von Websites scrapen, als datierte Listen speichern und als
 rollende Playlists in Musikdiensten (zuerst Spotify) bereitstellen.
 
