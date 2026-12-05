@@ -1,0 +1,134 @@
+package ch.chris.chartlists.playlist;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class PlaylistRepository {
+
+    private static final ZoneId ZURICH = ZoneId.of("Europe/Zurich");
+    private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+
+    /** Eine Ziel-Playlist (CHART_PLAYLIST) mit dem, was zuletzt geschrieben wurde. */
+    public record Target(long id, long chartId, String chartCode, String chartName, String chartUrl,
+                         long serviceId, String externalId, boolean isPublic, boolean enabled,
+                         Long lastChartListId, String lastTrackIds, Integer trackCount,
+                         OffsetDateTime lastWrittenAt, String playlistUrlTemplate) {
+
+        public String lastWrittenDisplay() {
+            return lastWrittenAt == null ? "–" : DISPLAY.format(lastWrittenAt.atZoneSameInstant(ZURICH));
+        }
+
+        public String url() {
+            return externalId == null || playlistUrlTemplate == null ? null
+                    : playlistUrlTemplate.replace("{id}", externalId);
+        }
+    }
+
+    /** Die aktuelle (neueste) Liste einer Chart. */
+    public record CurrentList(long id, String title, LocalDate chartDate, int entryCount) {
+    }
+
+    private static final String TARGET_SELECT = """
+            SELECT P.ID, P.CHART_ID, C.CODE AS CHART_CODE, C.NAME AS CHART_NAME, C.URL AS CHART_URL,
+                   P.MUSIC_SERVICE_ID, P.EXTERNAL_ID, P.IS_PUBLIC, P.ENABLED, P.LAST_CHART_LIST_ID,
+                   P.LAST_TRACK_IDS, P.TRACK_COUNT, P.LAST_WRITTEN_AT, S.PLAYLIST_URL_TEMPLATE
+              FROM CHART_PLAYLIST P
+              JOIN CHART C ON C.ID = P.CHART_ID
+              JOIN MUSIC_SERVICE S ON S.ID = P.MUSIC_SERVICE_ID
+            """;
+
+    private final JdbcClient jdbc;
+
+    public PlaylistRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public List<Target> targets(long serviceId) {
+        return jdbc.sql(TARGET_SELECT + " WHERE P.MUSIC_SERVICE_ID = :serviceId ORDER BY C.ID")
+                .param("serviceId", serviceId)
+                .query(this::mapTarget)
+                .list();
+    }
+
+    public Optional<Target> target(long chartId, long serviceId) {
+        return jdbc.sql(TARGET_SELECT + " WHERE P.CHART_ID = :chartId AND P.MUSIC_SERVICE_ID = :serviceId")
+                .param("chartId", chartId)
+                .param("serviceId", serviceId)
+                .query(this::mapTarget)
+                .optional();
+    }
+
+    private Target mapTarget(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+        return new Target(rs.getLong("ID"), rs.getLong("CHART_ID"), rs.getString("CHART_CODE"),
+                rs.getString("CHART_NAME"), rs.getString("CHART_URL"), rs.getLong("MUSIC_SERVICE_ID"),
+                rs.getString("EXTERNAL_ID"), rs.getBoolean("IS_PUBLIC"), rs.getBoolean("ENABLED"),
+                rs.getObject("LAST_CHART_LIST_ID", Long.class), rs.getString("LAST_TRACK_IDS"),
+                rs.getObject("TRACK_COUNT", Integer.class), rs.getObject("LAST_WRITTEN_AT", OffsetDateTime.class),
+                rs.getString("PLAYLIST_URL_TEMPLATE"));
+    }
+
+    public Optional<CurrentList> currentList(long chartId) {
+        return jdbc.sql("""
+                        SELECT L.ID, L.TITLE, L.CHART_DATE,
+                               (SELECT count(*) FROM CHART_ENTRY E WHERE E.CHART_LIST_ID = L.ID) AS ENTRY_COUNT
+                          FROM CHART_LIST L
+                         WHERE L.CHART_ID = :chartId
+                         ORDER BY L.CHART_DATE DESC, L.ID DESC
+                         LIMIT 1
+                        """)
+                .param("chartId", chartId)
+                .query((rs, i) -> new CurrentList(rs.getLong("ID"), rs.getString("TITLE"),
+                        rs.getObject("CHART_DATE", LocalDate.class), rs.getInt("ENTRY_COUNT")))
+                .optional();
+    }
+
+    /**
+     * Track-IDs der gueltigen Matches (AUTO, APPROVED, MANUAL_LINK) einer Liste in Chart-Reihenfolge.
+     * Steht derselbe Track zweimal in der Liste, kommt er nur einmal vor.
+     */
+    public List<String> validTrackIds(long listId, long serviceId) {
+        List<String> ids = jdbc.sql("""
+                        SELECT M.EXTERNAL_ID
+                          FROM CHART_ENTRY E
+                          JOIN SEARCH_MATCH M ON M.SEARCH_BASIS_ID = E.SEARCH_BASIS_ID AND M.MUSIC_SERVICE_ID = :serviceId
+                         WHERE E.CHART_LIST_ID = :listId
+                           AND M.STATUS IN ('AUTO', 'APPROVED', 'MANUAL_LINK')
+                         ORDER BY E.LIST_POSITION
+                        """)
+                .param("listId", listId)
+                .param("serviceId", serviceId)
+                .query(String.class)
+                .list();
+        return List.copyOf(new LinkedHashSet<>(ids));
+    }
+
+    public void setExternalId(long targetId, String externalId) {
+        jdbc.sql("UPDATE CHART_PLAYLIST SET EXTERNAL_ID = :externalId WHERE ID = :id")
+                .param("externalId", externalId)
+                .param("id", targetId)
+                .update();
+    }
+
+    public void written(long targetId, long listId, List<String> trackIds) {
+        jdbc.sql("""
+                        UPDATE CHART_PLAYLIST
+                           SET LAST_CHART_LIST_ID = :listId, LAST_TRACK_IDS = :trackIds, TRACK_COUNT = :count,
+                               LAST_WRITTEN_AT = now()
+                         WHERE ID = :id
+                        """)
+                .param("listId", listId)
+                .param("trackIds", String.join(",", trackIds))
+                .param("count", trackIds.size())
+                .param("id", targetId)
+                .update();
+    }
+}

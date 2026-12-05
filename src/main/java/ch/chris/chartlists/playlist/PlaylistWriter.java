@@ -1,0 +1,161 @@
+package ch.chris.chartlists.playlist;
+
+import ch.chris.chartlists.match.MatchService;
+import ch.chris.chartlists.playlist.PlaylistRepository.CurrentList;
+import ch.chris.chartlists.playlist.PlaylistRepository.Target;
+import ch.chris.chartlists.spotify.SpotifyApi;
+import ch.chris.chartlists.spotify.SpotifyApi.SpotifyApiException;
+import ch.chris.chartlists.spotify.SpotifyService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.net.URI;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Schreibt pro Chart die rollende Spotify-Playlist: Inhalt = gueltige Matches der aktuellen Liste in
+ * Chart-Reihenfolge, Name mit Chart-Datum, Beschreibung mit Quelle und Anzahl Songs.
+ * Geschrieben wird nur, wenn sich Liste oder Tracks seit dem letzten Mal geaendert haben (ausser force).
+ */
+@Service
+public class PlaylistWriter {
+
+    private static final Logger log = LoggerFactory.getLogger(PlaylistWriter.class);
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    static final int MAX_DESCRIPTION = 300;
+
+    public enum Outcome { CREATED, WRITTEN, UNCHANGED, NO_LIST, DISABLED, FAILED }
+
+    public record ChartResult(String chartName, Outcome outcome, int trackCount, int entryCount, String error) {
+        public String text() {
+            return chartName + ": " + switch (outcome) {
+                case CREATED -> "neu angelegt, " + trackCount + " von " + entryCount + " Songs";
+                case WRITTEN -> "geschrieben, " + trackCount + " von " + entryCount + " Songs";
+                case UNCHANGED -> "unverändert";
+                case NO_LIST -> "noch keine Liste";
+                case DISABLED -> "deaktiviert";
+                case FAILED -> "Fehler – " + error;
+            };
+        }
+    }
+
+    public record Summary(List<ChartResult> results) {
+        public boolean failed() {
+            return results.stream().anyMatch(r -> r.outcome() == Outcome.FAILED);
+        }
+
+        public String text() {
+            return String.join(" · ", results.stream().map(ChartResult::text).toList());
+        }
+    }
+
+    private final PlaylistRepository repo;
+    private final MatchService matchService;
+    private final SpotifyApi api;
+    private final SpotifyService spotify;
+
+    public PlaylistWriter(PlaylistRepository repo, MatchService matchService, SpotifyApi api, SpotifyService spotify) {
+        this.repo = repo;
+        this.matchService = matchService;
+        this.api = api;
+        this.spotify = spotify;
+    }
+
+    /** Alle Charts (Task). Fehler einer Chart halten die anderen nicht auf. */
+    public Summary writeAll() {
+        long serviceId = matchService.spotifyServiceId();
+        String token = spotify.accessToken();
+        List<ChartResult> results = new ArrayList<>();
+        for (Target t : repo.targets(serviceId)) {
+            results.add(t.enabled()
+                    ? write(t, token, false)
+                    : new ChartResult(t.chartName(), Outcome.DISABLED, 0, 0, null));
+        }
+        Summary s = new Summary(results);
+        log.info("Playlists Spotify: {}", s.text());
+        return s;
+    }
+
+    /** Eine Chart, auch wenn sich nichts geaendert hat (Knopf in der Listen-Ansicht). */
+    public ChartResult writeChart(long chartId) {
+        long serviceId = matchService.spotifyServiceId();
+        Target t = repo.target(chartId, serviceId)
+                .orElseThrow(() -> new IllegalStateException("Für diese Chart ist keine Playlist eingerichtet"));
+        return write(t, spotify.accessToken(), true);
+    }
+
+    private ChartResult write(Target t, String token, boolean force) {
+        CurrentList list = repo.currentList(t.chartId()).orElse(null);
+        if (list == null) {
+            return new ChartResult(t.chartName(), Outcome.NO_LIST, 0, 0, null);
+        }
+        List<String> trackIds = repo.validTrackIds(list.id(), t.serviceId());
+        boolean unchanged = t.externalId() != null
+                && Long.valueOf(list.id()).equals(t.lastChartListId())
+                && String.join(",", trackIds).equals(t.lastTrackIds());
+        if (unchanged && !force) {
+            return new ChartResult(t.chartName(), Outcome.UNCHANGED, trackIds.size(), list.entryCount(), null);
+        }
+
+        String name = name(t.chartName(), list);
+        String description = description(t, list, trackIds.size());
+        try {
+            boolean created = false;
+            String playlistId = t.externalId();
+            if (playlistId != null) {
+                try {
+                    api.updatePlaylistDetails(token, playlistId, name, description, t.isPublic());
+                    api.replacePlaylistItems(token, playlistId, trackIds);
+                } catch (SpotifyApiException e) {
+                    if (e.status() != 404) {
+                        throw e;
+                    }
+                    log.info("Playlist {} von {} nicht mehr gefunden – lege neu an", playlistId, t.chartName());
+                    playlistId = null;
+                }
+            }
+            if (playlistId == null) {
+                playlistId = api.createPlaylist(token, name, description, t.isPublic()).id();
+                repo.setExternalId(t.id(), playlistId);
+                api.replacePlaylistItems(token, playlistId, trackIds);
+                created = true;
+            }
+            repo.written(t.id(), list.id(), trackIds);
+            return new ChartResult(t.chartName(), created ? Outcome.CREATED : Outcome.WRITTEN,
+                    trackIds.size(), list.entryCount(), null);
+        } catch (SpotifyApiException e) {
+            log.warn("Playlist {} schreiben fehlgeschlagen", t.chartName(), e);
+            return new ChartResult(t.chartName(), Outcome.FAILED, 0, list.entryCount(), e.getMessage());
+        }
+    }
+
+    static String name(String chartName, CurrentList list) {
+        return chartName + " · " + DATE.format(list.chartDate());
+    }
+
+    /** "bluegrasstoday.com · <Titel der Website> (<URL>) · inoffiziell, automatisch erstellt · 47 von 50 Songs" */
+    static String description(Target t, CurrentList list, int trackCount) {
+        String site = site(t.chartUrl());
+        String title = list.title() == null || list.title().isBlank() ? t.chartName() : list.title().trim();
+        String url = t.chartUrl() == null ? "" : " (" + t.chartUrl().replaceFirst("^https?://(www\\.)?", "") + ")";
+        String tail = " · inoffiziell, automatisch erstellt · " + trackCount + " von " + list.entryCount() + " Songs";
+        String head = (site == null ? "" : site + " · ") + title;
+        String d = head + url + tail;
+        if (d.length() > MAX_DESCRIPTION) {
+            d = head + tail;   // URL opfern, bevor gekuerzt wird
+        }
+        return d.length() > MAX_DESCRIPTION ? d.substring(0, MAX_DESCRIPTION - 1) + "…" : d;
+    }
+
+    static String site(String url) {
+        try {
+            String host = url == null ? null : URI.create(url).getHost();
+            return host == null ? null : host.replaceFirst("^www\\.", "");
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+}
