@@ -224,7 +224,7 @@ class MatchServiceIT extends AbstractIntegrationTest {
 
     // ---- SEARCH_MATCH --------------------------------------------------------------------------
 
-    private String status(String keyTitle) {
+    private String matchStatus(String keyTitle) {
         return jdbc.queryForObject("""
                 SELECT M.STATUS FROM SEARCH_MATCH M JOIN SEARCH_BASIS B ON B.ID = M.SEARCH_BASIS_ID
                  WHERE B.KEY_TITLE = ?""", String.class, keyTitle);
@@ -246,9 +246,9 @@ class MatchServiceIT extends AbstractIntegrationTest {
         matchService.run(null, false);
 
         assertThat(count("SELECT count(*) FROM SEARCH_MATCH")).isEqualTo(3);
-        assertThat(status("city of angels")).isEqualTo("AUTO");
+        assertThat(matchStatus("city of angels")).isEqualTo("AUTO");
         assertThat(externalId("city of angels")).isEqualTo("t1");
-        assertThat(status("nowhere song")).isEqualTo("OPEN");
+        assertThat(matchStatus("nowhere song")).isEqualTo("OPEN");
         assertThat(externalId("nowhere song")).isNull();
         // AUTO zeigt auf den gespeicherten besten Treffer
         assertThat(count("""
@@ -267,8 +267,8 @@ class MatchServiceIT extends AbstractIntegrationTest {
         when(api.searchTracks(eq("acc"), anyString(), eq(10))).thenReturn(
                 List.of(track("t1", "City of Angels", "Authentic Unlimited", "2026")));
         assertThat(matchService.run(null, false).searched()).isEqualTo(3);
-        assertThat(status("city of angels")).isEqualTo("AUTO");
-        assertThat(status("nowhere song")).isEqualTo("OPEN");
+        assertThat(matchStatus("city of angels")).isEqualTo("AUTO");
+        assertThat(matchStatus("nowhere song")).isEqualTo("OPEN");
     }
 
     @Test
@@ -278,9 +278,9 @@ class MatchServiceIT extends AbstractIntegrationTest {
 
         matchService.run(listId, true);
 
-        assertThat(status("city of angels")).isEqualTo("AUTO");
+        assertThat(matchStatus("city of angels")).isEqualTo("AUTO");
         assertThat(externalId("city of angels")).isEqualTo("t1");
-        assertThat(status("nowhere song")).isEqualTo("OPEN");
+        assertThat(matchStatus("nowhere song")).isEqualTo("OPEN");
     }
 
     @Test
@@ -290,7 +290,7 @@ class MatchServiceIT extends AbstractIntegrationTest {
 
         matchService.run(listId, true);
 
-        assertThat(status("city of angels")).isEqualTo("AUTO");
+        assertThat(matchStatus("city of angels")).isEqualTo("AUTO");
         assertThat(externalId("city of angels")).isEqualTo("t1");
     }
 
@@ -306,9 +306,9 @@ class MatchServiceIT extends AbstractIntegrationTest {
 
         matchService.run(listId, true);
 
-        assertThat(status("city of angels")).isEqualTo("MANUAL_LINK");
+        assertThat(matchStatus("city of angels")).isEqualTo("MANUAL_LINK");
         assertThat(externalId("city of angels")).isEqualTo("mine");
-        assertThat(status("nowhere song")).isEqualTo("APPROVED");
+        assertThat(matchStatus("nowhere song")).isEqualTo("APPROVED");
         assertThat(externalId("nowhere song")).isEqualTo("picked");
     }
 
