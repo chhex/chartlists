@@ -3,6 +3,7 @@ package ch.chris.chartlists.task;
 import ch.chris.chartlists.chart.ScrapeService;
 import ch.chris.chartlists.chart.ScrapeService.ScrapeResult;
 import ch.chris.chartlists.match.MatchService;
+import ch.chris.chartlists.playlist.PlaylistWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -37,12 +38,15 @@ public class TaskRunner {
     private final TaskRepository tasks;
     private final ScrapeService scrapeService;
     private final MatchService matchService;
+    private final PlaylistWriter playlistWriter;
     private final Set<String> running = ConcurrentHashMap.newKeySet();
 
-    public TaskRunner(TaskRepository tasks, ScrapeService scrapeService, MatchService matchService) {
+    public TaskRunner(TaskRepository tasks, ScrapeService scrapeService, MatchService matchService,
+                      PlaylistWriter playlistWriter) {
         this.tasks = tasks;
         this.scrapeService = scrapeService;
         this.matchService = matchService;
+        this.playlistWriter = playlistWriter;
     }
 
     public RunResult run(String code, TaskTrigger trigger) {
@@ -73,6 +77,11 @@ public class TaskRunner {
                     MatchService.Summary m = matchService.run(null, false);
                     outcome = "DONE";
                     message = m.searched() == 0 ? "Nichts zu suchen – alle Suchbasen bereits gesucht." : m.text();
+                }
+                case "PLAYLIST" -> {
+                    PlaylistWriter.Summary p = playlistWriter.writeAll();
+                    outcome = p.failed() ? "FAILED" : "DONE";
+                    message = p.text();
                 }
                 default -> throw new IllegalStateException("Unbekannter Task-Typ: " + task.taskType());
             }

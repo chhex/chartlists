@@ -33,6 +33,19 @@
         <span th:text="'⏳ ' + ${countOpen} + ' offen'">⏳ 2 offen</span>
     </div>
 
+    <div class="match-summary" th:if="${playlist != null}">
+        <strong>Playlist:</strong>
+        <a th:if="${playlist.url()}" th:href="${playlist.url()}" target="_blank" rel="noopener">auf Spotify öffnen ↗</a>
+        <span th:if="${playlist.lastWrittenAt() != null}" class="muted"
+              th:text="'zuletzt geschrieben ' + ${playlist.lastWrittenDisplay()} + ', ' + ${playlist.trackCount()} + ' Songs'"></span>
+        <span th:if="${playlist.lastWrittenAt() == null}" class="muted">noch nie geschrieben</span>
+        <form th:if="${isCurrentList and spotifyConnected}" th:action="@{/lists/{id}/playlist(id=${list.id()})}"
+              method="post" class="inline">
+            <button type="submit" class="secondary">Jetzt in Playlist schreiben</button>
+        </form>
+        <span th:unless="${isCurrentList}" class="muted">(ältere Liste – die Playlist zeigt die aktuelle)</span>
+    </div>
+
     <table class="data chart">
         <thead>
         <tr>

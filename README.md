@@ -25,8 +25,8 @@ Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Die
 3. Alle drei Charts + Scheduler, Tasks-Seite ✅
 4. Spotify-Anbindung (OAuth, Testplaylist) ✅
 5. Matcher (Suchreihe, Score, Schwellen kalibriert) ✅
-6. **SEARCH_MATCH (Status) + Approval-Queue** ← aktueller Stand
-7. Playlist-Writer (rollend)
+6. SEARCH_MATCH (Status) + Approval-Queue ✅
+7. **Playlist-Writer (rollend)** ← aktueller Stand
 
 ## Stack
 
@@ -167,6 +167,19 @@ CHART_ENTRY ──n:0..1──► SEARCH_BASIS (Schlüssel fix, Suchbegriffe edi
   - ❌ Diese Woche nicht → `CHART_ENTRY.SKIPPED_AT` auf den Einträgen der aktuellen Listen;
     nächste Woche erscheint der Song wieder (kein Gedächtnis). In der Liste rückgängig zu machen.
 - Was nicht entschieden wird, bleibt in der Queue; die Playlist wird ohne diese Songs geschrieben.
+
+## Playlist-Writer (Schritt 7)
+
+- `CHART_PLAYLIST`: pro Chart und Dienst eine **rollende, öffentliche** Playlist
+- Inhalt = gültige Matches (AUTO, APPROVED, MANUAL_LINK) der **aktuellen** Liste in Chart-Reihenfolge,
+  doppelte Tracks einmal
+- Name `Bluegrass Today Weekly · 27.11.2026`; Beschreibung
+  `bluegrasstoday.com · <Chart-Titel der Website> (<URL>) · inoffiziell, automatisch erstellt · 47 von 50 Songs`
+  (Spotify zeigt Beschreibungen als reinen Text, max. 300 Zeichen)
+- Geschrieben wird nur bei Änderung (neue Liste oder andere Tracks); fehlt die Playlist (404), wird sie neu angelegt
+- Spotify-Endpunkte seit Feb 2026: `POST /me/playlists`, `PUT /playlists/{id}/items`, `PUT /playlists/{id}`
+- Tagesablauf: 09:15 Scrapen → 09:30 Matching (`MATCH_SPOTIFY`, jetzt aktiv) → 09:45 Schreiben (`WRITE_SPOTIFY`)
+- Listen-Ansicht: „Jetzt in Playlist schreiben“ (nur aktuelle Liste); Startseite: Übersicht der Playlists
 
 ## Spotify
 

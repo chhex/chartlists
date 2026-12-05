@@ -2,6 +2,9 @@ package ch.chris.chartlists.web;
 
 import ch.chris.chartlists.list.ChartListRepository;
 import ch.chris.chartlists.chart.ChartRepository;
+import ch.chris.chartlists.match.MatchRepository;
+import ch.chris.chartlists.match.MatchService;
+import ch.chris.chartlists.playlist.PlaylistRepository;
 import ch.chris.chartlists.spotify.SpotifyService;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
@@ -30,19 +33,25 @@ public class HomeController {
     private final ChartRepository charts;
     private final ChartListRepository lists;
     private final SpotifyService spotify;
+    private final MatchRepository matches;
+    private final PlaylistRepository playlists;
 
     public HomeController(JdbcTemplate jdbc,
                           ObjectProvider<Flyway> flyway,
                           ObjectProvider<BuildProperties> buildProperties,
                           ChartRepository charts,
                           ChartListRepository lists,
-                          SpotifyService spotify) {
+                          SpotifyService spotify,
+                          MatchRepository matches,
+                          PlaylistRepository playlists) {
         this.jdbc = jdbc;
         this.flyway = flyway;
         this.buildProperties = buildProperties;
         this.charts = charts;
         this.lists = lists;
         this.spotify = spotify;
+        this.matches = matches;
+        this.playlists = playlists;
     }
 
     @GetMapping("/")
@@ -52,6 +61,8 @@ public class HomeController {
         model.addAttribute("recentLists", lists.findRecent(10));
         model.addAttribute("spotifyConfigured", spotify.configured());
         model.addAttribute("spotifyConnected", spotify.account().isPresent());
+        model.addAttribute("playlists", matches.musicServiceId(MatchService.SPOTIFY)
+                .map(playlists::targets).orElse(java.util.List.of()));
         return "home";
     }
 

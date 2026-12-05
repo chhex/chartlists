@@ -9,6 +9,8 @@ import ch.chris.chartlists.match.MatchRepository.MatchStatus;
 import ch.chris.chartlists.match.MatchRepository.SearchRow;
 import ch.chris.chartlists.match.MatchService;
 import ch.chris.chartlists.match.MatchService.Level;
+import ch.chris.chartlists.playlist.PlaylistRepository;
+import ch.chris.chartlists.playlist.PlaylistWriter;
 import ch.chris.chartlists.spotify.SpotifyService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,17 +39,23 @@ public class ListController {
     private final MatchRepository matches;
     private final MatchService matchService;
     private final SpotifyService spotify;
+    private final PlaylistRepository playlists;
+    private final PlaylistWriter playlistWriter;
     private final boolean allowDelete;
 
     public ListController(ChartListRepository lists,
                           MatchRepository matches,
                           MatchService matchService,
                           SpotifyService spotify,
+                          PlaylistRepository playlists,
+                          PlaylistWriter playlistWriter,
                           @Value("${app.dev.allow-delete:false}") boolean allowDelete) {
         this.lists = lists;
         this.matches = matches;
         this.matchService = matchService;
         this.spotify = spotify;
+        this.playlists = playlists;
+        this.playlistWriter = playlistWriter;
         this.allowDelete = allowDelete;
     }
 
@@ -66,7 +74,43 @@ public class ListController {
         model.addAttribute("entries", entries);
         model.addAttribute("allowDelete", allowDelete);
         addMatches(entries, model);
+        addPlaylist(list, model);
         return "list-detail";
+    }
+
+    /** Die rollende Playlist der Chart; schreiben nur von der aktuellen (neuesten) Liste aus. */
+    private void addPlaylist(ChartList list, Model model) {
+        if (list.chartId() == null) {
+            return;
+        }
+        matches.musicServiceId(MatchService.SPOTIFY).ifPresent(serviceId -> {
+            playlists.target(list.chartId(), serviceId).ifPresent(t -> model.addAttribute("playlist", t));
+            boolean current = playlists.currentList(list.chartId())
+                    .map(c -> c.id() == list.id()).orElse(false);
+            model.addAttribute("isCurrentList", current);
+        });
+    }
+
+    @PostMapping("/lists/{id}/playlist")
+    public String writePlaylist(@PathVariable long id, RedirectAttributes redirect) {
+        ChartList list = lists.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liste " + id + " nicht gefunden"));
+        boolean current = list.chartId() != null && playlists.currentList(list.chartId())
+                .map(c -> c.id() == id).orElse(false);
+        if (!current) {
+            redirect.addFlashAttribute("error",
+                    "Nur die aktuelle Liste einer Chart wird in die Playlist geschrieben – sonst würde die Playlist zurückgedreht.");
+            return "redirect:/lists/" + id;
+        }
+        try {
+            PlaylistWriter.ChartResult r = playlistWriter.writeChart(list.chartId());
+            redirect.addFlashAttribute(r.outcome() == PlaylistWriter.Outcome.FAILED ? "error" : "success",
+                    "Playlist " + r.text());
+        } catch (Exception e) {
+            log.warn("Playlist fuer Liste {} schreiben fehlgeschlagen", id, e);
+            redirect.addFlashAttribute("error", "Playlist schreiben fehlgeschlagen: " + e.getMessage());
+        }
+        return "redirect:/lists/" + id;
     }
 
     /** Schritt 5: alle Suchbasen dieser Liste (erneut) in Spotify suchen - fuer die Kalibrierung. */

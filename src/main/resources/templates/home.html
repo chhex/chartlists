@@ -29,6 +29,31 @@
     </table>
     <p><a th:href="@{/tasks}">Scrapen und Zeitplan auf der Tasks-Seite &rarr;</a></p>
 
+    <h2>Playlists (Spotify)</h2>
+    <table class="data">
+        <thead>
+        <tr>
+            <th>Chart</th>
+            <th>Playlist</th>
+            <th class="num">Songs</th>
+            <th>Zuletzt geschrieben</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="p : ${playlists}">
+            <td th:text="${p.chartName()}">Bluegrass Today Weekly</td>
+            <td>
+                <a th:if="${p.url()}" th:href="${p.url()}" target="_blank" rel="noopener">öffnen ↗</a>
+                <span th:unless="${p.url()}" class="muted">noch nicht angelegt</span>
+                <span th:unless="${p.enabled()}" class="muted">(deaktiviert)</span>
+            </td>
+            <td class="num" th:text="${p.trackCount()} ?: '–'">47</td>
+            <td class="muted" th:text="${p.lastWrittenDisplay()}">05.12.2026 09:45</td>
+        </tr>
+        </tbody>
+    </table>
+    <p><a th:href="@{/queue}">Offene Songs in der Queue &rarr;</a></p>
+
     <h2>Neueste Listen</h2>
     <table th:replace="~{fragments :: listTable(${recentLists})}"></table>
     <p><a th:href="@{/lists}">Alle Listen &rarr;</a></p>

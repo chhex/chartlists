@@ -18,7 +18,7 @@ import java.util.Map;
 /**
  * Reine HTTP-Aufrufe gegen Spotify (Accounts-Service und Web API), ohne Logik.
  * Endpunkte nach den Development-Mode-Regeln seit Feb 2026:
- * Playlist anlegen nur noch ueber POST /me/playlists.
+ * Playlist anlegen nur noch ueber POST /me/playlists, Inhalt ueber /playlists/{id}/items (nicht mehr /tracks).
  */
 @Component
 public class SpotifyApi {
@@ -179,6 +179,38 @@ public class SpotifyApi {
                     .body(CreatedPlaylist.class);
         } catch (RestClientResponseException e) {
             throw new SpotifyApiException("Playlist anlegen", e);
+        }
+    }
+
+    /** Inhalt einer Playlist komplett ersetzen (max. 100 Tracks; Charts haben hoechstens 50). */
+    public void replacePlaylistItems(String accessToken, String playlistId, List<String> trackIds) {
+        if (trackIds.size() > 100) {
+            throw new IllegalArgumentException("Hoechstens 100 Tracks pro Aufruf, waren " + trackIds.size());
+        }
+        try {
+            api.put().uri("/playlists/{id}/items", playlistId)
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("uris", trackIds.stream().map(id -> "spotify:track:" + id).toList()))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException e) {
+            throw new SpotifyApiException("Playlist-Inhalt ersetzen", e);
+        }
+    }
+
+    /** Name, Beschreibung und Sichtbarkeit einer bestehenden Playlist aendern. */
+    public void updatePlaylistDetails(String accessToken, String playlistId, String name, String description,
+                                      boolean isPublic) {
+        try {
+            api.put().uri("/playlists/{id}", playlistId)
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("name", name, "description", description, "public", isPublic))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException e) {
+            throw new SpotifyApiException("Playlist-Details ändern", e);
         }
     }
 
