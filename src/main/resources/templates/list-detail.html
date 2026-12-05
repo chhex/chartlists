@@ -48,7 +48,7 @@
         </tr>
         </thead>
         <tbody>
-        <tr th:each="e : ${entries}">
+        <tr th:each="e : ${entries}" th:id="'e' + ${e.id()}" th:classappend="${e.skipped()} ? 'skipped'">
             <td class="num rank" th:text="${e.currentRankDisplay()}">1</td>
             <td class="num muted" th:text="${e.lastWeekRank()}">8</td>
             <td class="num muted" th:text="${e.twoWeeksAgoRank()}">15</td>
@@ -89,18 +89,24 @@
                         <a th:if="${m.matchDiffersFromBest()}" th:href="${m.url(m.match().externalId())}"
                            target="_blank" rel="noopener" class="detail">gültiger Match ↗</a>
                     </div>
-                    <details th:if="${m.search() != null}">
-                        <summary class="detail" th:text="${m.others().size()} + ' weitere · Suche: ' + ${m.search().searchTerm()}">
-                            3 weitere
+                    <div th:if="${e.skipped()}" class="detail">
+                        ❌ diese Woche ausgelassen
+                        <form th:action="@{/entries/{id}/unskip(id=${e.id()})}" method="post" class="inline">
+                            <input type="hidden" name="back" th:value="'/lists/' + ${list.id()} + '#e' + ${e.id()}">
+                            <button type="submit" class="secondary small">wieder in Queue</button>
+                        </form>
+                    </div>
+                    <details th:if="${m.match() != null}">
+                        <summary class="detail" th:text="${m.others().size()} + ' weitere · Suche: ' + ${m.search() != null ? m.search().searchTerm() : '–'} + ' · bearbeiten'">
+                            3 weitere · bearbeiten
                         </summary>
-                        <ol class="candidates">
-                            <li th:each="o : ${m.others()}">
-                                <a th:href="${m.url(o.externalId())}" target="_blank" rel="noopener"
-                                   th:text="${o.songTitle()}">Titel</a>
-                                <span class="muted" th:text="'– ' + ${o.artists()} + ' (' + ${m.fmtYear(o.releaseDate())} + ')'"></span>
-                                <span th:text="${m.fmtScore(o.score())}">0.71</span>
-                            </li>
-                        </ol>
+                        <div th:replace="~{fragments :: matchActions(${m}, ${e.searchBasisId()}, ${m.match().searchArtist()}, ${m.match().searchTitle()}, ${'/lists/' + list.id() + '#e' + e.id()})}"></div>
+                        <form th:if="${m.match().status().name() != 'OPEN'}"
+                              th:action="@{/matches/{b}/reset(b=${e.searchBasisId()})}" method="post" class="row">
+                            <input type="hidden" name="back" th:value="'/lists/' + ${list.id()} + '#e' + ${e.id()}">
+                            <button type="submit" class="secondary small"
+                                    title="Match verwerfen, Song wartet wieder in der Queue">↩️ Zurücksetzen</button>
+                        </form>
                     </details>
                 </th:block>
             </td>

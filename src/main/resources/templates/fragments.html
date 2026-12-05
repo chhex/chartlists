@@ -12,6 +12,8 @@
     <a th:href="@{/}" class="brand">chartlists</a>
     <a th:href="@{/}">Übersicht</a>
     <a th:href="@{/lists}">Listen</a>
+    <a th:href="@{/queue}">Queue<span th:if="${queueCount != null and queueCount > 0}" class="badge"
+                                       th:text="${queueCount}">2</span></a>
     <a th:href="@{/tasks}">Tasks</a>
     <a th:href="@{/spotify}">Spotify</a>
 </header>
@@ -20,6 +22,37 @@
     <div th:if="${success}" class="flash ok" th:text="${success}"></div>
     <div th:if="${info}" class="flash info" th:text="${info}"></div>
     <div th:if="${error}" class="flash err" th:text="${error}"></div>
+</div>
+
+<!--/* Entscheide fuer einen Song: Kandidat waehlen, Link, Suchbegriff korrigieren, zuruecksetzen.
+       m = EntryMatch, basisId, artist/title = aktuelle Suchbegriffe, back = Ruecksprung-Pfad */-->
+<div th:fragment="matchActions(m, basisId, artist, title, back)" class="match-actions">
+    <ol class="candidates" th:if="${m != null and m.search() != null and !m.search().results().isEmpty()}">
+        <li th:each="r, st : ${m.search().results()}" th:if="${st.index < 5}">
+            <a th:href="${m.url(r.externalId())}" target="_blank" rel="noopener" th:text="${r.songTitle()}">Titel</a>
+            <span class="muted" th:text="'– ' + ${r.artists()} + ' (' + ${m.fmtYear(r.releaseDate())} + ')'"></span>
+            <span th:text="${m.fmtScore(r.score())}">0.71</span>
+            <form th:action="@{/matches/{b}/approve(b=${basisId})}" method="post" class="inline">
+                <input type="hidden" name="resultId" th:value="${r.id()}">
+                <input type="hidden" name="back" th:value="${back}">
+                <button type="submit" class="small" title="Diesen Treffer übernehmen">✅</button>
+            </form>
+        </li>
+    </ol>
+    <form th:action="@{/matches/{b}/link(b=${basisId})}" method="post" class="row">
+        <input type="hidden" name="back" th:value="${back}">
+        <input type="text" name="link" placeholder="Spotify-Link einfügen (Teilen → Link kopieren)" required>
+        <button type="submit" class="small">✏️ Link übernehmen</button>
+    </form>
+    <details>
+        <summary class="detail">🔎 Suchbegriff korrigieren</summary>
+        <form th:action="@{/matches/{b}/correct(b=${basisId})}" method="post" class="row">
+            <input type="hidden" name="back" th:value="${back}">
+            <input type="text" name="artist" th:value="${artist}" required aria-label="Artist">
+            <input type="text" name="title" th:value="${title}" required aria-label="Titel">
+            <button type="submit" class="small">Korrigieren &amp; neu suchen</button>
+        </form>
+    </details>
 </div>
 
 <table th:fragment="listTable(rows)" class="data">

@@ -16,7 +16,13 @@ public record ChartEntry(
         Integer spinsLw,
         Integer spins2w,
         Integer spinsTotal,
-        Long searchBasisId) {
+        Long searchBasisId,
+        java.time.OffsetDateTime skippedAt) {
+
+    /** "Diese Woche nicht" - aus der Queue ausgeblendet. */
+    public boolean skipped() {
+        return skippedAt != null;
+    }
 
     /** Anzeige wie auf der Quelle: "*26" bei Ties. */
     public String currentRankDisplay() {

@@ -19,7 +19,8 @@ public class MatchRepository {
     public record SearchBasis(long id, String searchArtist, String searchTitle, LocalDate firstSeen) {
     }
 
-    public record ResultRow(int rank, double score, String externalId, String songTitle, String artists,
+    /** id = CHART_ENTRY_SEARCH_RESULT.ID, null solange nicht gespeichert. */
+    public record ResultRow(Long id, int rank, double score, String externalId, String songTitle, String artists,
                             String album, String releaseDate, String isrc) {
     }
 
@@ -36,7 +37,8 @@ public class MatchRepository {
         }
     }
 
-    public record MatchRow(long searchBasisId, MatchStatus status, String externalId, OffsetDateTime statusAt) {
+    public record MatchRow(long searchBasisId, MatchStatus status, String externalId, OffsetDateTime statusAt,
+                           String searchArtist, String searchTitle) {
     }
 
     private final JdbcClient jdbc;
@@ -167,21 +169,98 @@ public class MatchRepository {
                 .update();
     }
 
+    // ---- SEARCH_MATCH: Entscheide von Hand --------------------------------------------------
+
+    /**
+     * Kandidat bestaetigen. Der Treffer muss aus einer Suche dieser Basis im selben Dienst stammen.
+     * @return false, wenn der Treffer nicht zur Basis gehoert
+     */
+    public boolean approve(long basisId, long serviceId, long resultId) {
+        return jdbc.sql("""
+                        INSERT INTO SEARCH_MATCH (SEARCH_BASIS_ID, MUSIC_SERVICE_ID, STATUS, EXTERNAL_ID,
+                                                  CHART_ENTRY_SEARCH_RESULT_ID)
+                        SELECT S.SEARCH_BASIS_ID, S.MUSIC_SERVICE_ID, 'APPROVED', R.EXTERNAL_ID, R.ID
+                          FROM CHART_ENTRY_SEARCH_RESULT R
+                          JOIN CHART_ENTRY_SEARCH S ON S.ID = R.CHART_ENTRY_SEARCH_ID
+                         WHERE R.ID = :resultId AND S.SEARCH_BASIS_ID = :basisId AND S.MUSIC_SERVICE_ID = :serviceId
+                        ON CONFLICT (SEARCH_BASIS_ID, MUSIC_SERVICE_ID) DO UPDATE
+                           SET STATUS = 'APPROVED', EXTERNAL_ID = EXCLUDED.EXTERNAL_ID,
+                               CHART_ENTRY_SEARCH_RESULT_ID = EXCLUDED.CHART_ENTRY_SEARCH_RESULT_ID, STATUS_AT = now()
+                        """)
+                .param("basisId", basisId)
+                .param("serviceId", serviceId)
+                .param("resultId", resultId)
+                .update() == 1;
+    }
+
+    /** Eingefuegter Link; die Track-ID ist bereits aus dem Link gelesen. */
+    public void manualLink(long basisId, long serviceId, String externalId) {
+        jdbc.sql("""
+                        INSERT INTO SEARCH_MATCH (SEARCH_BASIS_ID, MUSIC_SERVICE_ID, STATUS, EXTERNAL_ID)
+                        VALUES (:basisId, :serviceId, 'MANUAL_LINK', :externalId)
+                        ON CONFLICT (SEARCH_BASIS_ID, MUSIC_SERVICE_ID) DO UPDATE
+                           SET STATUS = 'MANUAL_LINK', EXTERNAL_ID = EXCLUDED.EXTERNAL_ID,
+                               CHART_ENTRY_SEARCH_RESULT_ID = NULL, STATUS_AT = now()
+                        """)
+                .param("basisId", basisId)
+                .param("serviceId", serviceId)
+                .param("externalId", externalId)
+                .update();
+    }
+
+    /** Zuruecksetzen: der Song wartet wieder in der Queue (OPEN), egal welcher Status vorher. */
+    public void reset(long basisId, long serviceId) {
+        jdbc.sql("""
+                        INSERT INTO SEARCH_MATCH (SEARCH_BASIS_ID, MUSIC_SERVICE_ID, STATUS)
+                        VALUES (:basisId, :serviceId, 'OPEN')
+                        ON CONFLICT (SEARCH_BASIS_ID, MUSIC_SERVICE_ID) DO UPDATE
+                           SET STATUS = 'OPEN', EXTERNAL_ID = NULL, CHART_ENTRY_SEARCH_RESULT_ID = NULL,
+                               STATUS_AT = now()
+                        """)
+                .param("basisId", basisId)
+                .param("serviceId", serviceId)
+                .update();
+    }
+
+    // ---- SEARCH_BASIS -------------------------------------------------------------------------
+
+    public Optional<SearchBasis> basis(long basisId) {
+        return jdbc.sql("SELECT ID, SEARCH_ARTIST, SEARCH_TITLE, FIRST_SEEN FROM SEARCH_BASIS WHERE ID = :id")
+                .param("id", basisId)
+                .query((rs, i) -> new SearchBasis(rs.getLong("ID"), rs.getString("SEARCH_ARTIST"),
+                        rs.getString("SEARCH_TITLE"), rs.getObject("FIRST_SEEN", LocalDate.class)))
+                .optional();
+    }
+
+    /** Suchbegriffe von Hand korrigieren. Der Schluessel (KEY_*) bleibt unveraendert. */
+    public void correct(long basisId, String artist, String title) {
+        jdbc.sql("""
+                        UPDATE SEARCH_BASIS SET SEARCH_ARTIST = :artist, SEARCH_TITLE = :title, CORRECTED = true
+                         WHERE ID = :id
+                        """)
+                .param("artist", truncate(artist, 500))
+                .param("title", truncate(title, 500))
+                .param("id", basisId)
+                .update();
+    }
+
     public Map<Long, MatchRow> matches(long serviceId, Collection<Long> basisIds) {
         if (basisIds.isEmpty()) {
             return Map.of();
         }
         Map<Long, MatchRow> byBasis = new LinkedHashMap<>();
         jdbc.sql("""
-                        SELECT SEARCH_BASIS_ID, STATUS, EXTERNAL_ID, STATUS_AT
-                          FROM SEARCH_MATCH
-                         WHERE MUSIC_SERVICE_ID = :serviceId AND SEARCH_BASIS_ID IN (:basisIds)
+                        SELECT M.SEARCH_BASIS_ID, M.STATUS, M.EXTERNAL_ID, M.STATUS_AT, B.SEARCH_ARTIST, B.SEARCH_TITLE
+                          FROM SEARCH_MATCH M
+                          JOIN SEARCH_BASIS B ON B.ID = M.SEARCH_BASIS_ID
+                         WHERE M.MUSIC_SERVICE_ID = :serviceId AND M.SEARCH_BASIS_ID IN (:basisIds)
                         """)
                 .param("serviceId", serviceId)
                 .param("basisIds", basisIds)
                 .query((rs, i) -> new MatchRow(rs.getLong("SEARCH_BASIS_ID"),
                         MatchStatus.valueOf(rs.getString("STATUS")), rs.getString("EXTERNAL_ID"),
-                        rs.getObject("STATUS_AT", OffsetDateTime.class)))
+                        rs.getObject("STATUS_AT", OffsetDateTime.class),
+                        rs.getString("SEARCH_ARTIST"), rs.getString("SEARCH_TITLE")))
                 .list()
                 .forEach(m -> byBasis.put(m.searchBasisId(), m));
         return byBasis;
@@ -219,7 +298,7 @@ public class MatchRepository {
         Map<Long, SearchRow> bySearchId = new LinkedHashMap<>();
         searches.forEach(s -> bySearchId.put(s.id(), s));
         jdbc.sql("""
-                        SELECT CHART_ENTRY_SEARCH_ID, RANK, SEARCH_SCORE, EXTERNAL_ID, SONG_TITLE, ARTISTS,
+                        SELECT ID, CHART_ENTRY_SEARCH_ID, RANK, SEARCH_SCORE, EXTERNAL_ID, SONG_TITLE, ARTISTS,
                                ALBUM, RELEASE_DATE, ISRC
                           FROM CHART_ENTRY_SEARCH_RESULT
                          WHERE CHART_ENTRY_SEARCH_ID IN (:ids)
@@ -228,6 +307,7 @@ public class MatchRepository {
                 .param("ids", bySearchId.keySet())
                 .query(rs -> {
                     bySearchId.get(rs.getLong("CHART_ENTRY_SEARCH_ID")).results().add(new ResultRow(
+                            rs.getLong("ID"),
                             rs.getInt("RANK"),
                             rs.getBigDecimal("SEARCH_SCORE").doubleValue(),
                             rs.getString("EXTERNAL_ID"),
