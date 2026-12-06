@@ -30,18 +30,34 @@ Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Die
 
 ## Ideen / nächste Schritte
 
-1. **Login für Aktionen** – App öffentlich lesbar (Übersicht, Listen, Queue ohne Knöpfe);
-   Tasks, Spotify und alle Aktionen nur mit Google-Login (erlaubte E-Mails in `.env`), CSRF-Schutz;
-   danach Cloudflare Access abschalten
-2. **Jahres-Chart** aus den Weekly-Daten (Spins summiert), z. B. „Bluegrass Today 2026“ – abgeleitete Liste
-   (`CHART_LIST.ORIGIN = 'DERIVED'`)
-3. **Kombinierte Playlist** aus Weekly, Grassicana und Gospel
-4. **Aufsteiger-Playlist** – die Songs mit dem stärksten Anstieg der letzten Wochen
-5. **Neue Quellen** – Blues, Salsa, Bachata, Folk, weitere Bluegrass-Sites; dafür das Modell für andere
-   Spalten und Perioden öffnen (`PREVIOUS_RANK` statt `LAST_WEEK_RANK` …) und dabei die
-   Bluegrass Today **Monthly** mitnehmen. Pro Quelle vorher prüfen: öffentlich zugänglich?
-   Auslesen erlaubt? Wie gut matcht das Genre auf Spotify?
-6. **MusicBrainz/ISRC** – objektive Song-Identität: ISRC aus dem Match → MusicBrainz-ID an der Suchbasis
+Zugang: die ganze App liegt hinter **Cloudflare Access** (erlaubte E-Mails, Login per PIN oder Cloudflare/Google).
+
+### Als Nächstes
+1. **Modell öffnen + Roots Music Report** als erste neue Quelle – Quelle statt Parser, gemeinsame
+   Kernfelder + `EXTRA` (JSONB), `PREVIOUS_RANK` statt `LAST_WEEK_RANK`; ein Parser für mehrere Genres
+   (`/charts/view/song/genre/{genre}/weekly`: Bluegrass, Blues, Folk, R&B, Sub-Genres wie Blues Rock, Soul).
+   Playlists zuerst **privat** (`IS_PUBLIC = false`; laut deren Terms nur persönliche, nicht-kommerzielle
+   Nutzung) – anfragen, sobald es läuft
+2. **Bluegrass Today Monthly** – fällt beim Modell-Umbau mit ab (Spalten LM, Rank, Total Spins;
+   Playlist-Name mit Monat)
+
+### Eigene, abgeleitete Charts (`CHART_LIST.ORIGIN = 'DERIVED'`)
+3. **Jahres-Chart** aus den Weekly-Daten (Spins summiert), z. B. „Bluegrass Today 2026“
+4. **Kombinierte Playlist** aus Weekly, Grassicana und Gospel
+5. **Aufsteiger-Playlist** – die Songs mit dem stärksten Anstieg der letzten Wochen
+
+### Weitere Quellen
+6. **Salsa, Bachata, weitere Bluegrass-Sites** – Latin braucht eine andere Quelle als Roots Music Report.
+   Pro Quelle vorher prüfen: öffentlich zugänglich? Auslesen erlaubt? Wie gut matcht das Genre auf Spotify?
+
+### Später, bei echtem Interesse
+7. **App öffentlich lesbar** – Übersicht, Listen, Queue ohne Knöpfe; Aktionen nur mit eigenem Google-Login
+   (Spring Security, CSRF); dann Cloudflare Access abschalten
+8. **Benutzer und Rollen** für Family & Friends – Admin, Kurator pro Chart, öffentlich; alle Playlists bleiben
+   in einem Spotify-Konto (Development Mode erlaubt nur 5 verbundene Konten)
+
+### Irgendwann
+9. **MusicBrainz/ISRC** – objektive Song-Identität: ISRC aus dem Match → MusicBrainz-ID an der Suchbasis
 
 ## Stack
 
