@@ -54,7 +54,7 @@ class QueueIT extends AbstractIntegrationTest {
     }
 
     private static ParsedEntry entry(int pos, String artist, String title) {
-        return new ParsedEntry(pos, pos, false, null, null, artist, title, "Label", null, 100, null, null, 100);
+        return new ParsedEntry(pos, pos, false, null, artist, title, "Label", null, 100, java.util.Map.of());
     }
 
     private long list(String chartCode, LocalDate date, ParsedEntry... entries) {

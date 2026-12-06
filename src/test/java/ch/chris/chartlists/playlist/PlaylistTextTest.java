@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PlaylistTextTest {
 
     private static Target target(String url) {
-        return new Target(1, 1, "BGT_WEEKLY", "Bluegrass Today Weekly", url, 1, null, true, true,
+        return new Target(1, 1, "BGT_WEEKLY", "Bluegrass Today Weekly", url, "WEEKLY", 1, null, true, true,
                 null, null, null, null, null);
     }
 
@@ -20,7 +20,14 @@ class PlaylistTextTest {
 
     @Test
     void name() {
-        assertThat(PlaylistWriter.name("Bluegrass Today Weekly", LIST)).isEqualTo("Bluegrass Today Weekly · 27.11.2026");
+        assertThat(PlaylistWriter.name("Bluegrass Today Weekly", "WEEKLY", LIST))
+                .isEqualTo("Bluegrass Today Weekly · 27.11.2026");
+    }
+
+    @Test
+    void monthlyNameShowsMonth() {
+        assertThat(PlaylistWriter.name("Bluegrass Today Monthly", "MONTHLY", LIST))
+                .isEqualTo("Bluegrass Today Monthly · November 2026");
     }
 
     @Test
