@@ -170,7 +170,8 @@ CHART_ENTRY ──n:0..1──► SEARCH_BASIS (Schlüssel fix, Suchbegriffe edi
 
 ## Playlist-Writer (Schritt 7)
 
-- `CHART_PLAYLIST`: pro Chart und Dienst eine **rollende, öffentliche** Playlist
+- `CHART_PLAYLIST`: pro Chart und Dienst eine **rollende** Playlist; `IS_PUBLIC` gilt nur beim Anlegen,
+  danach wird die Sichtbarkeit in Spotify umgestellt (der Writer ändert sie nie)
 - Inhalt = gültige Matches (AUTO, APPROVED, MANUAL_LINK) der **aktuellen** Liste in Chart-Reihenfolge,
   doppelte Tracks einmal
 - Name `Bluegrass Today Weekly · 27.11.2026`; Beschreibung

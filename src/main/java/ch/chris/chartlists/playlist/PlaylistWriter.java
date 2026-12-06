@@ -19,6 +19,7 @@ import java.util.List;
  * Schreibt pro Chart die rollende Spotify-Playlist: Inhalt = gueltige Matches der aktuellen Liste in
  * Chart-Reihenfolge, Name mit Chart-Datum, Beschreibung mit Quelle und Anzahl Songs.
  * Geschrieben wird nur, wenn sich Liste oder Tracks seit dem letzten Mal geaendert haben (ausser force).
+ * Sichtbarkeit: IS_PUBLIC gilt nur beim Anlegen; danach bestimmt Spotify (dort umstellen).
  */
 @Service
 public class PlaylistWriter {
@@ -107,7 +108,7 @@ public class PlaylistWriter {
             String playlistId = t.externalId();
             if (playlistId != null) {
                 try {
-                    api.updatePlaylistDetails(token, playlistId, name, description, t.isPublic());
+                    api.updatePlaylistDetails(token, playlistId, name, description);
                     api.replacePlaylistItems(token, playlistId, trackIds);
                 } catch (SpotifyApiException e) {
                     if (e.status() != 404) {
