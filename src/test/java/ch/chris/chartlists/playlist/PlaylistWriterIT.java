@@ -84,7 +84,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM SEARCH_BASIS");
         jdbc.update("""
                 UPDATE CHART_PLAYLIST SET EXTERNAL_ID = NULL, LAST_CHART_LIST_ID = NULL, LAST_TRACK_IDS = NULL,
-                       TRACK_COUNT = NULL, LAST_WRITTEN_AT = NULL, ENABLED = true""");
+                       TRACK_COUNT = NULL, LAST_WRITTEN_AT = NULL, ENABLED = true, IS_PUBLIC = true""");
         accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
 
         weeklyId = weekly(LocalDate.of(2026, 11, 27),
@@ -136,7 +136,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
 
         assertThat(s.text()).contains("Bluegrass Today Weekly: unverändert");
         verify(api, times(1)).replacePlaylistItems(anyString(), anyString(), anyList());
-        verify(api, never()).updatePlaylistDetails(anyString(), anyString(), anyString(), anyString(), anyBoolean());
+        verify(api, never()).updatePlaylistDetails(anyString(), anyString(), anyString(), anyString());
     }
 
     @Test
@@ -149,8 +149,17 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         writer.writeAll();
 
         verify(api).updatePlaylistDetails(eq("acc"), eq("pl1"), eq("Bluegrass Today Weekly · 27.11.2026"),
-                contains("3 von 3 Songs"), eq(true));
+                contains("3 von 3 Songs"));
         verify(api).replacePlaylistItems("acc", "pl1", List.of("t1", "n1", "t3"));
+    }
+
+    @Test
+    void privatePlaylistIsCreatedPrivate() {
+        jdbc.update("UPDATE CHART_PLAYLIST SET IS_PUBLIC = false");
+
+        writer.writeAll();
+
+        verify(api).createPlaylist(eq("acc"), anyString(), anyString(), eq(false));
     }
 
     @Test
@@ -163,7 +172,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
 
         verify(api, times(1)).createPlaylist(any(), any(), any(), anyBoolean());
         verify(api).updatePlaylistDetails(eq("acc"), eq("pl1"), eq("Bluegrass Today Weekly · 04.12.2026"),
-                contains("1 von 1 Songs"), eq(true));
+                contains("1 von 1 Songs"));
         verify(api).replacePlaylistItems("acc", "pl1", List.of("t3"));
     }
 
@@ -173,7 +182,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE CHART_PLAYLIST SET LAST_TRACK_IDS = 'x'");   // Aenderung erzwingen
         doThrow(new SpotifyApiException("Playlist-Details ändern", HttpClientErrorException.create(
                 HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, new byte[0], null)))
-                .when(api).updatePlaylistDetails(anyString(), eq("pl1"), anyString(), anyString(), anyBoolean());
+                .when(api).updatePlaylistDetails(anyString(), eq("pl1"), anyString(), anyString());
         when(api.createPlaylist(eq("acc"), anyString(), anyString(), anyBoolean())).thenAnswer(inv ->
                 new CreatedPlaylist("pl2", inv.getArgument(1), Map.of()));
 

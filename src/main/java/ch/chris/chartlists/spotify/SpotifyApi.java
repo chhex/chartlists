@@ -174,7 +174,7 @@ public class SpotifyApi {
             return api.post().uri("/me/playlists")
                     .headers(h -> h.setBearerAuth(accessToken))
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("name", name, "description", description, "public", isPublic))
+                    .body(Map.of("name", name, "description", description))
                     .retrieve()
                     .body(CreatedPlaylist.class);
         } catch (RestClientResponseException e) {
@@ -199,14 +199,16 @@ public class SpotifyApi {
         }
     }
 
-    /** Name, Beschreibung und Sichtbarkeit einer bestehenden Playlist aendern. */
-    public void updatePlaylistDetails(String accessToken, String playlistId, String name, String description,
-                                      boolean isPublic) {
+    /**
+     * Name und Beschreibung einer bestehenden Playlist aendern. Die Sichtbarkeit bleibt bewusst unangetastet:
+     * sie wird nur beim Anlegen gesetzt und danach in Spotify verwaltet.
+     */
+    public void updatePlaylistDetails(String accessToken, String playlistId, String name, String description) {
         try {
             api.put().uri("/playlists/{id}", playlistId)
                     .headers(h -> h.setBearerAuth(accessToken))
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("name", name, "description", description, "public", isPublic))
+                    .body(Map.of("name", name, "description", description))
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
