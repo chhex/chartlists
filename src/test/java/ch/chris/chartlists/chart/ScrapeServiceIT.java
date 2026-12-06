@@ -65,6 +65,13 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
         assertThat(entries.get(0).artist()).isEqualTo("Authentic Unlimited");
         assertThat(entries.get(6).currentRankDisplay()).isEqualTo("*26");
 
+        // Kernfelder typisiert, Bluegrass-Today-Spezifisches in EXTRA (JSONB) - Hin- und Rueckweg
+        ChartEntry first = entries.get(0);
+        assertThat(first.previousPeriodRank()).isEqualTo("8");
+        assertThat(first.periodSpins()).isEqualTo(174);
+        assertThat(first.extra()).containsEntry("twoWeeksAgoRank", "15")
+                .containsEntry("spinsLw", 160).containsEntry("spins2w", 108).containsEntry("spinsTotal", 442);
+
         // jeder Eintrag ist mit seiner Suchbasis verknuepft (Schritt 5)
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM CHART_ENTRY WHERE CHART_LIST_ID = ? AND SEARCH_BASIS_ID IS NULL",

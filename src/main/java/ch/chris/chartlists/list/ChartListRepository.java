@@ -1,6 +1,9 @@
 package ch.chris.chartlists.list;
 
 import ch.chris.chartlists.chart.ParsedChart.ParsedEntry;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -10,6 +13,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -33,28 +37,49 @@ public class ChartListRepository {
             rs.getObject("SCRAPED_AT", OffsetDateTime.class),
             rs.getInt("ENTRY_COUNT"));
 
-    private static final RowMapper<ChartEntry> ENTRY_MAPPER = (rs, i) -> new ChartEntry(
+    private static final TypeReference<Map<String, Object>> EXTRA_TYPE = new TypeReference<>() {
+    };
+
+    private final RowMapper<ChartEntry> entryMapper = (rs, i) -> new ChartEntry(
             rs.getLong("ID"),
             rs.getInt("LIST_POSITION"),
             rs.getObject("CURRENT_RANK", Integer.class),
             rs.getBoolean("TIE"),
-            rs.getString("LAST_WEEK_RANK"),
-            rs.getString("TWO_WEEKS_AGO_RANK"),
+            rs.getString("PREVIOUS_PERIOD_RANK"),
             rs.getString("ARTIST"),
             rs.getString("SONG_TITLE"),
             rs.getString("LABEL"),
             rs.getString("SONGWRITERS"),
-            rs.getObject("SPINS_TW", Integer.class),
-            rs.getObject("SPINS_LW", Integer.class),
-            rs.getObject("SPINS_2W", Integer.class),
-            rs.getObject("SPINS_TOTAL", Integer.class),
+            rs.getObject("PERIOD_SPINS", Integer.class),
+            readExtra(rs.getString("EXTRA")),
             rs.getObject("SEARCH_BASIS_ID", Long.class),
             rs.getObject("SKIPPED_AT", OffsetDateTime.class));
 
     private final JdbcClient jdbc;
+    private final ObjectMapper json;
 
-    public ChartListRepository(JdbcClient jdbc) {
+    public ChartListRepository(JdbcClient jdbc, ObjectMapper json) {
         this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    private Map<String, Object> readExtra(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Map.of();
+        }
+        try {
+            return json.readValue(raw, EXTRA_TYPE);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("EXTRA nicht lesbar: " + raw, e);
+        }
+    }
+
+    private String writeExtra(Map<String, Object> extra) {
+        try {
+            return json.writeValueAsString(extra == null ? Map.of() : extra);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("EXTRA nicht schreibbar", e);
+        }
     }
 
     public Optional<Long> findIdByChartAndDate(long chartId, LocalDate chartDate) {
@@ -86,29 +111,22 @@ public class ChartListRepository {
     public void insertEntries(long listId, List<ParsedEntry> entries) {
         for (ParsedEntry e : entries) {
             jdbc.sql("""
-                            INSERT INTO CHART_ENTRY (CHART_LIST_ID, LIST_POSITION, CURRENT_RANK, TIE,
-                                                     LAST_WEEK_RANK, TWO_WEEKS_AGO_RANK,
-                                                     ARTIST, SONG_TITLE, LABEL, SONGWRITERS,
-                                                     SPINS_TW, SPINS_LW, SPINS_2W, SPINS_TOTAL)
-                            VALUES (:listId, :position, :currentRank, :tie,
-                                    :lastWeekRank, :twoWeeksAgoRank,
-                                    :artist, :songTitle, :label, :songwriters,
-                                    :spinsTw, :spinsLw, :spins2w, :spinsTotal)
+                            INSERT INTO CHART_ENTRY (CHART_LIST_ID, LIST_POSITION, CURRENT_RANK, TIE, PREVIOUS_PERIOD_RANK,
+                                                     ARTIST, SONG_TITLE, LABEL, SONGWRITERS, PERIOD_SPINS, EXTRA)
+                            VALUES (:listId, :position, :currentRank, :tie, :previousPeriodRank,
+                                    :artist, :songTitle, :label, :songwriters, :periodSpins, CAST(:extra AS JSONB))
                             """)
                     .param("listId", listId)
                     .param("position", e.position())
                     .param("currentRank", e.currentRank())
                     .param("tie", e.tie())
-                    .param("lastWeekRank", e.lastWeekRank())
-                    .param("twoWeeksAgoRank", e.twoWeeksAgoRank())
+                    .param("previousPeriodRank", e.previousPeriodRank())
                     .param("artist", e.artist())
                     .param("songTitle", e.songTitle())
                     .param("label", e.label())
                     .param("songwriters", e.songwriters())
-                    .param("spinsTw", e.spinsTw())
-                    .param("spinsLw", e.spinsLw())
-                    .param("spins2w", e.spins2w())
-                    .param("spinsTotal", e.spinsTotal())
+                    .param("periodSpins", e.periodSpins())
+                    .param("extra", writeExtra(e.extra()))
                     .update();
         }
     }
@@ -143,7 +161,7 @@ public class ChartListRepository {
     public List<ChartEntry> findEntries(long listId) {
         return jdbc.sql("SELECT * FROM CHART_ENTRY WHERE CHART_LIST_ID = :listId ORDER BY LIST_POSITION")
                 .param("listId", listId)
-                .query(ENTRY_MAPPER)
+                .query(entryMapper)
                 .list();
     }
 

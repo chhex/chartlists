@@ -13,7 +13,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -114,20 +116,22 @@ public class BluegrassTodayChartParser implements ChartParser {
             songwriters = blankToNull(parts[1]);
         }
 
+        Map<String, Object> extra = new LinkedHashMap<>();
+        extra.put(ExtraField.TWO_WEEKS_AGO_RANK.key(), rank2w);
+        extra.put(ExtraField.SPINS_LW.key(), toInt(cells.get(5).text()));
+        extra.put(ExtraField.SPINS_2W.key(), toInt(cells.get(6).text()));
+        extra.put(ExtraField.SPINS_TOTAL.key(), toInt(cells.get(7).text()));
         return new ParsedEntry(
                 position,
                 toInt(rankTwRaw.replace("*", "")),
                 tie,
                 rankLw,
-                rank2w,
                 artist,
                 title,
                 label,
                 songwriters,
                 toInt(cells.get(4).text()),
-                toInt(cells.get(5).text()),
-                toInt(cells.get(6).text()),
-                toInt(cells.get(7).text()));
+                extra);
     }
 
     /** Text vor und nach dem ersten &lt;br&gt; im Span: [Label, Songwriter]. */

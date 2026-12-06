@@ -19,7 +19,7 @@ public class PlaylistRepository {
 
     /** Eine Ziel-Playlist (CHART_PLAYLIST) mit dem, was zuletzt geschrieben wurde. */
     public record Target(long id, long chartId, String chartCode, String chartName, String chartUrl,
-                         long serviceId, String externalId, boolean isPublic, boolean enabled,
+                         String periodicity, long serviceId, String externalId, boolean isPublic, boolean enabled,
                          Long lastChartListId, String lastTrackIds, Integer trackCount,
                          OffsetDateTime lastWrittenAt, String playlistUrlTemplate) {
 
@@ -38,7 +38,7 @@ public class PlaylistRepository {
     }
 
     private static final String TARGET_SELECT = """
-            SELECT P.ID, P.CHART_ID, C.CODE AS CHART_CODE, C.NAME AS CHART_NAME, C.URL AS CHART_URL,
+            SELECT P.ID, P.CHART_ID, C.CODE AS CHART_CODE, C.NAME AS CHART_NAME, C.URL AS CHART_URL, C.PERIODICITY,
                    P.MUSIC_SERVICE_ID, P.EXTERNAL_ID, P.IS_PUBLIC, P.ENABLED, P.LAST_CHART_LIST_ID,
                    P.LAST_TRACK_IDS, P.TRACK_COUNT, P.LAST_WRITTEN_AT, S.PLAYLIST_URL_TEMPLATE
               FROM CHART_PLAYLIST P
@@ -69,7 +69,8 @@ public class PlaylistRepository {
 
     private Target mapTarget(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
         return new Target(rs.getLong("ID"), rs.getLong("CHART_ID"), rs.getString("CHART_CODE"),
-                rs.getString("CHART_NAME"), rs.getString("CHART_URL"), rs.getLong("MUSIC_SERVICE_ID"),
+                rs.getString("CHART_NAME"), rs.getString("CHART_URL"), rs.getString("PERIODICITY"),
+                rs.getLong("MUSIC_SERVICE_ID"),
                 rs.getString("EXTERNAL_ID"), rs.getBoolean("IS_PUBLIC"), rs.getBoolean("ENABLED"),
                 rs.getObject("LAST_CHART_LIST_ID", Long.class), rs.getString("LAST_TRACK_IDS"),
                 rs.getObject("TRACK_COUNT", Integer.class), rs.getObject("LAST_WRITTEN_AT", OffsetDateTime.class),

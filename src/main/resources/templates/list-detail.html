@@ -49,22 +49,21 @@
     <table class="data chart">
         <thead>
         <tr>
-            <th class="num" title="Rang diese Woche">TW</th>
-            <th class="num" title="Rang letzte Woche">LW</th>
-            <th class="num" title="Rang vor 2 Wochen">2W</th>
+            <th class="num" title="Rang dieser Periode" th:text="${cols.currentHeader()}">TW</th>
+            <th th:if="${cols.showPrevious()}" class="num" title="Rang der Vorperiode"
+                th:text="${cols.previousHeader()}">LW</th>
+            <th th:each="c : ${cols.rankExtras()}" class="num" th:title="${c.title()}" th:text="${c.header()}">2W</th>
             <th>Artist / Titel</th>
-            <th class="num" title="Spins diese Woche">Spins</th>
-            <th class="num" title="Spins letzte Woche">LW</th>
-            <th class="num" title="Spins vor 2 Wochen">2W</th>
-            <th class="num">Total</th>
+            <th th:if="${cols.showSpins()}" class="num" title="Spins dieser Periode">Spins</th>
+            <th th:each="c : ${cols.spinExtras()}" class="num" th:title="${c.title()}" th:text="${c.header()}">Total</th>
             <th>Spotify (bester Treffer)</th>
         </tr>
         </thead>
         <tbody>
         <tr th:each="e : ${entries}" th:id="'e' + ${e.id()}" th:classappend="${e.skipped()} ? 'skipped'">
             <td class="num rank" th:text="${e.currentRankDisplay()}">1</td>
-            <td class="num muted" th:text="${e.lastWeekRank()}">8</td>
-            <td class="num muted" th:text="${e.twoWeeksAgoRank()}">15</td>
+            <td th:if="${cols.showPrevious()}" class="num muted" th:text="${e.previousPeriodRank()}">8</td>
+            <td th:each="c : ${cols.rankExtras()}" th:class="${c.css()}" th:text="${e.extra(c.key())}">15</td>
             <td>
                 <div class="artist" th:text="${e.artist()}">Authentic Unlimited</div>
                 <div class="title" th:text="${e.songTitle()}">City Of Angels</div>
@@ -73,10 +72,8 @@
                     <span th:if="${e.songwriters()}" th:text="' · ' + ${e.songwriters()}">· John Colton Baker</span>
                 </div>
             </td>
-            <td class="num" th:text="${e.spinsTw()}">174</td>
-            <td class="num muted" th:text="${e.spinsLw()}">160</td>
-            <td class="num muted" th:text="${e.spins2w()}">108</td>
-            <td class="num" th:text="${e.spinsTotal()}">442</td>
+            <td th:if="${cols.showSpins()}" class="num" th:text="${e.periodSpins()}">174</td>
+            <td th:each="c : ${cols.spinExtras()}" th:class="${c.css()}" th:text="${e.extra(c.key())}">442</td>
             <td class="match" th:with="m=${matches.get(e.id())}">
                 <th:block th:if="${m != null}">
                     <th:block th:with="b=${m.best()}">

@@ -1,5 +1,7 @@
 package ch.chris.chartlists.web;
 
+import ch.chris.chartlists.chart.Chart;
+import ch.chris.chartlists.chart.ChartRepository;
 import ch.chris.chartlists.list.ChartEntry;
 import ch.chris.chartlists.list.ChartList;
 import ch.chris.chartlists.list.ChartListRepository;
@@ -36,6 +38,7 @@ public class ListController {
     private static final Logger log = LoggerFactory.getLogger(ListController.class);
 
     private final ChartListRepository lists;
+    private final ChartRepository charts;
     private final MatchRepository matches;
     private final MatchService matchService;
     private final SpotifyService spotify;
@@ -44,6 +47,7 @@ public class ListController {
     private final boolean allowDelete;
 
     public ListController(ChartListRepository lists,
+                          ChartRepository charts,
                           MatchRepository matches,
                           MatchService matchService,
                           SpotifyService spotify,
@@ -51,6 +55,7 @@ public class ListController {
                           PlaylistWriter playlistWriter,
                           @Value("${app.dev.allow-delete:false}") boolean allowDelete) {
         this.lists = lists;
+        this.charts = charts;
         this.matches = matches;
         this.matchService = matchService;
         this.spotify = spotify;
@@ -72,6 +77,9 @@ public class ListController {
         List<ChartEntry> entries = lists.findEntries(id);
         model.addAttribute("list", list);
         model.addAttribute("entries", entries);
+        String periodicity = list.chartId() == null ? null
+                : charts.findById(list.chartId()).map(Chart::periodicity).orElse(null);
+        model.addAttribute("cols", EntryColumns.of(entries, periodicity));
         model.addAttribute("allowDelete", allowDelete);
         addMatches(entries, model);
         addPlaylist(list, model);

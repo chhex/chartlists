@@ -42,6 +42,13 @@ public class ChartRepository {
         return jdbc.sql(SELECT + " ORDER BY S.NAME, C.NAME").query(MAPPER).list();
     }
 
+    public Optional<Chart> findById(long id) {
+        return jdbc.sql(SELECT + " WHERE C.ID = :id")
+                .param("id", id)
+                .query(MAPPER)
+                .optional();
+    }
+
     public Optional<Chart> findByCode(String code) {
         return jdbc.sql(SELECT + " WHERE C.CODE = :code")
                 .param("code", code)

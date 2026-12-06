@@ -14,6 +14,7 @@ import java.net.URI;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Schreibt pro Chart die rollende Spotify-Playlist: Inhalt = gueltige Matches der aktuellen Liste in
@@ -26,6 +27,7 @@ public class PlaylistWriter {
 
     private static final Logger log = LoggerFactory.getLogger(PlaylistWriter.class);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
     static final int MAX_DESCRIPTION = 300;
 
     public enum Outcome { CREATED, WRITTEN, UNCHANGED, NO_LIST, DISABLED, FAILED }
@@ -101,7 +103,7 @@ public class PlaylistWriter {
             return new ChartResult(t.chartName(), Outcome.UNCHANGED, trackIds.size(), list.entryCount(), null);
         }
 
-        String name = name(t.chartName(), list);
+        String name = name(t.chartName(), t.periodicity(), list);
         String description = description(t, list, trackIds.size());
         try {
             boolean created = false;
@@ -133,8 +135,10 @@ public class PlaylistWriter {
         }
     }
 
-    static String name(String chartName, CurrentList list) {
-        return chartName + " · " + DATE.format(list.chartDate());
+    /** Woechentlich mit Datum ("· 27.11.2026"), monatlich mit Monat ("· November 2026"). */
+    static String name(String chartName, String periodicity, CurrentList list) {
+        DateTimeFormatter f = "MONTHLY".equals(periodicity) ? MONTH : DATE;
+        return chartName + " · " + f.format(list.chartDate());
     }
 
     /** "bluegrasstoday.com · <Titel der Website> (<URL>) · inoffiziell, automatisch erstellt · 47 von 50 Songs" */

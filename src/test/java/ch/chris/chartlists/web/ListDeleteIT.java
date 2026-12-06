@@ -40,8 +40,8 @@ class ListDeleteIT extends AbstractIntegrationTest {
         Long chartId = jdbc.queryForObject("SELECT ID FROM CHART WHERE CODE = 'BGT_WEEKLY'", Long.class);
         long listId = lists.insertScrapedList(chartId, "Test-Liste", LocalDate.of(2026, 11, 27), "<html/>");
         lists.insertEntries(listId, List.of(
-                new ParsedEntry(1, 1, false, "8", "15", "A", "Song A", null, null, 10, null, null, 10),
-                new ParsedEntry(2, 2, false, "D", null, "B", "Song B", null, null, 9, null, null, 9)));
+                new ParsedEntry(1, 1, false, "8", "A", "Song A", null, null, 10, java.util.Map.of("twoWeeksAgoRank", "15")),
+                new ParsedEntry(2, 2, false, "D", "B", "Song B", null, null, 9, java.util.Map.of())));
         return listId;
     }
 
@@ -54,7 +54,10 @@ class ListDeleteIT extends AbstractIntegrationTest {
     void detailShowsDeleteButton() throws Exception {
         mvc.perform(get("/lists/{id}", listId))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Liste löschen")));
+                .andExpect(content().string(containsString("Liste löschen")))
+                // Spalte aus EXTRA erscheint, weil ein Eintrag einen Wert hat; Total fehlt, weil keiner einen hat
+                .andExpect(content().string(containsString("title=\"Rang vor 2 Wochen\">2W</th>")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("title=\"Spins total\""))));
     }
 
     @Test

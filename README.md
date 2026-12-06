@@ -34,7 +34,7 @@ Zugang: die ganze App liegt hinter **Cloudflare Access** (erlaubte E-Mails, Logi
 
 ### Als Nächstes
 1. **Modell öffnen + Roots Music Report** als erste neue Quelle – Quelle statt Parser, gemeinsame
-   Kernfelder + `EXTRA` (JSONB), `PREVIOUS_RANK` statt `LAST_WEEK_RANK`; ein Parser für mehrere Genres
+   Kernfelder + `EXTRA` (JSONB), `PREVIOUS_PERIOD_RANK`/`PERIOD_SPINS` (✅ V10); ein Parser für mehrere Genres
    (`/charts/view/song/genre/{genre}/weekly`: Bluegrass, Blues, Folk, R&B, Sub-Genres wie Blues Rock, Soul).
    Playlists zuerst **privat** (`IS_PUBLIC = false`; laut deren Terms nur persönliche, nicht-kommerzielle
    Nutzung) – anfragen, sobald es läuft
@@ -147,6 +147,13 @@ Lauf. „Jetzt ausfuehren“ und Aktivieren/Deaktivieren wirken sofort (ohne Neu
 SITE ──1:n──► CHART (Reihe, z.B. Weekly; PERIODICITY) ──n:m── MUSIC_GENRE
                 └──1:n──► CHART_LIST (datiert) ──1:n──► CHART_ENTRY
 ```
+
+`CHART_ENTRY` (seit V10 quellen-neutral):
+- typisierte Kernspalten: `LIST_POSITION`, `CURRENT_RANK`, `TIE`, `PREVIOUS_PERIOD_RANK` (Vorwoche/Vormonat, roh),
+  `ARTIST`, `SONG_TITLE`, `LABEL`, `SONGWRITERS`, `PERIOD_SPINS` (Spins dieser Periode – damit rechnen abgeleitete Charts)
+- `EXTRA` (JSONB): quellspezifische Anzeigefelder, z. B. Bluegrass Today `twoWeeksAgoRank`, `spinsLw`, `spins2w`,
+  `spinsTotal`. Bekannte Schlüssel mit Spaltentitel in `ExtraField`; unbekannte werden generisch angezeigt
+- Listen-Ansicht zeigt nur Spalten mit Werten; Titel nach Periode (TW/LW, TM/LM)
 
 Namenskonvention DB: Modellnamen in Grossbuchstaben mit `_` an Wortgrenzen
 (`ChartList` → `CHART_LIST`). Postgres speichert ungequotet klein; Abfragen
