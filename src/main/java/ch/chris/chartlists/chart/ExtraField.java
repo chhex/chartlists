@@ -13,7 +13,13 @@ public enum ExtraField {
     TWO_WEEKS_AGO_RANK("twoWeeksAgoRank", "2W", "Rang vor 2 Wochen", Placement.RANKS, true),
     SPINS_LW("spinsLw", "LW", "Spins Vorperiode", Placement.SPINS, true),
     SPINS_2W("spins2w", "2W", "Spins vor 2 Perioden", Placement.SPINS, true),
-    SPINS_TOTAL("spinsTotal", "Total", "Spins total", Placement.SPINS, false);
+    SPINS_TOTAL("spinsTotal", "Total", "Spins total", Placement.SPINS, false),
+
+    // Roots Music Report
+    TREND("trend", "", "Trend gegenüber Vorwoche (▲ ▼ = NEW)", Placement.RANKS, false),
+    SUB_GENRE("subGenre", "Sub-Genre", "Sub-Genre laut Quelle", Placement.SPINS, true),
+    /** Vollerer Artist-Name fuer die Suche (aus dem Link der Quelle), nur wenn der angezeigte gekuerzt ist. */
+    SEARCH_ARTIST("searchArtist", "Suche als", "Artist-Name für die Spotify-Suche", Placement.SPINS, true);
 
     /** Spaltengruppe: neben den Rängen (vor Artist/Titel) oder neben den Spins (danach). */
     public enum Placement { RANKS, SPINS }

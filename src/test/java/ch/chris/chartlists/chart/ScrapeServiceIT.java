@@ -43,7 +43,7 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
     @BeforeEach
     void clean() {
         jdbc.update("DELETE FROM chart_list");
-        jdbc.update("UPDATE CHART SET MIN_ENTRIES = 5 WHERE CODE = 'BGT_WEEKLY'");
+        jdbc.update("UPDATE CHART SET MIN_ENTRIES = 5 WHERE CODE IN ('BGT_WEEKLY', 'RMR_BLUEGRASS')");
     }
 
     @Test
@@ -80,6 +80,28 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
         Integer rawLength = jdbc.queryForObject(
                 "SELECT length(raw_html) FROM chart_list WHERE id = ?", Integer.class, result.listId());
         assertThat(rawLength).isPositive();
+    }
+
+    @Test
+    void rootsMusicReportWithShortenedArtist() {
+        when(fetcher.fetch(anyString())).thenReturn(Fixtures.load(Fixtures.RMR_BLUEGRASS));
+
+        ScrapeResult result = scrapeService.scrape("RMR_BLUEGRASS");
+
+        assertThat(result.outcome()).isEqualTo(Outcome.CREATED);
+        assertThat(result.chartDate()).isEqualTo(LocalDate.of(2026, 11, 28));
+        assertThat(result.entryCount()).isEqualTo(9);
+
+        ChartEntry first = lists.findEntries(result.listId()).get(0);
+        assertThat(first.artist()).isEqualTo("Bronwyn");
+        assertThat(first.extra()).containsEntry("subGenre", "Traditional Bluegrass").containsEntry("trend", "▲");
+
+        // Schluessel aus dem angezeigten Namen, Suchbegriff aus dem volleren Namen der Quelle
+        assertThat(jdbc.queryForMap("""
+                SELECT B.KEY_ARTIST, B.SEARCH_ARTIST FROM SEARCH_BASIS B
+                  JOIN CHART_ENTRY E ON E.SEARCH_BASIS_ID = B.ID WHERE E.ID = ?""", first.id()))
+                .containsEntry("key_artist", "bronwyn")
+                .containsEntry("search_artist", "Bronwyn Keith Hynes");
     }
 
     @Test
