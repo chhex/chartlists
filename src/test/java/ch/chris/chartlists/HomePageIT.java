@@ -9,6 +9,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -22,6 +23,9 @@ class HomePageIT extends AbstractIntegrationTest {
     @Autowired
     MockMvc mvc;
 
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     @Test
     void homePageShowsStatusAndCharts() throws Exception {
         mvc.perform(get("/"))
@@ -32,15 +36,32 @@ class HomePageIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
                 .andExpect(content().string(containsString("Bluegrass Today Gospel")))
                 .andExpect(content().string(containsString("Americana")))
-                .andExpect(content().string(containsString("WEEKLY")))
+                // Gliederung nach Anbieter: Abschnitt mit Link auf die Anbieter-Seite, Navigation dito
+                .andExpect(content().string(containsString("href=\"https://bluegrasstoday.com\"")))
+                .andExpect(content().string(containsString("href=\"/sites/")))
                 .andExpect(content().string(containsString("Tasks-Seite")));
     }
 
     @Test
-    void listsPageRenders() throws Exception {
+    void oldListsPageRedirectsToOverview() throws Exception {
         mvc.perform(get("/lists"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"));
+    }
+
+    @Test
+    void sitePageShowsChartsAndAllLists() throws Exception {
+        Long siteId = jdbc.queryForObject("SELECT ID FROM SITE WHERE NAME = 'Bluegrass Today'", Long.class);
+        mvc.perform(get("/sites/{id}", siteId))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Alle Listen")));
+                .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
+                .andExpect(content().string(containsString("Alle Listen")))
+                .andExpect(content().string(containsString("class=\"active\"")));
+    }
+
+    @Test
+    void unknownSiteIs404() throws Exception {
+        mvc.perform(get("/sites/{id}", 999999)).andExpect(status().isNotFound());
     }
 
     @Test

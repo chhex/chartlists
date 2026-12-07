@@ -14,6 +14,7 @@ public record Chart(
         String parser,
         int minEntries,
         String periodicity,
+        long siteId,
         String siteName,
         String genres) {
 }

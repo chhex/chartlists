@@ -4,6 +4,9 @@
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <main class="wide">
+    <p class="crumbs" th:if="${list.siteId() != null}">
+        <a th:href="@{/sites/{id}(id=${list.siteId()})}" th:text="'← ' + ${list.siteName()}">← Bluegrass Today</a>
+    </p>
     <h2 th:text="${list.title()}">Bluegrass Today Weekly – 27.11.2026</h2>
     <p class="muted">
         <span th:text="${list.entryCount()} + ' Einträge'">30 Einträge</span> ·
