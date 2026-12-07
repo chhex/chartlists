@@ -35,12 +35,24 @@ class EntryColumnsTest {
     @Test
     void emptyColumnsAreHiddenAndUnknownExtrasAppended() {
         EntryColumns c = EntryColumns.of(List.of(
-                entry("3", null, Map.of("subGenre", "Contemporary Bluegrass")),
+                entry("3", null, Map.of("someNewField", "x")),
                 entry(null, null, Map.of())), "WEEKLY");
 
         assertThat(c.showSpins()).isFalse();
         assertThat(c.rankExtras()).isEmpty();
-        assertThat(headers(c.spinExtras())).containsExactly("subGenre");
+        assertThat(headers(c.spinExtras())).containsExactly("someNewField");
+    }
+
+    @Test
+    void rootsMusicReportColumns() {
+        EntryColumns c = EntryColumns.of(List.of(
+                entry("18", null, Map.of("trend", "▲", "subGenre", "Traditional Bluegrass",
+                        "searchArtist", "Bronwyn Keith Hynes"))), "WEEKLY");
+
+        assertThat(c.showPrevious()).isTrue();
+        assertThat(c.showSpins()).isFalse();
+        assertThat(headers(c.rankExtras())).containsExactly("");                    // Trend, ohne Titel
+        assertThat(headers(c.spinExtras())).containsExactly("Sub-Genre", "Suche als");
     }
 
     @Test
