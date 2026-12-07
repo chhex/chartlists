@@ -31,6 +31,16 @@ class MatchScorerTest {
     }
 
     @Test
+    void liveInChartTitleMeansNoLivePenalty() {
+        // RMR: "Whiskey Drinking Man (Live)" - die Live-Version ist gemeint
+        assertThat(score("Dan Tyminski", Normalizer.searchTitle("Whiskey Drinking Man (Live)"),
+                "Whiskey Drinking Man - Live", List.of("Dan Tyminski"), "2026")).isGreaterThanOrEqualTo(0.9);
+        // ohne "Live" im Chart-Titel wird die Live-Version abgewertet
+        assertThat(score("Dan Tyminski", "Whiskey Drinking Man",
+                "Whiskey Drinking Man - Live", List.of("Dan Tyminski"), "2026")).isLessThan(0.9);
+    }
+
+    @Test
     void duoListedAsTwoArtistsIsSure() {
         assertThat(score("Kenny & Amanda Smith", "The Whole World Round", "The Whole World Round",
                 List.of("Kenny Smith", "Amanda Smith"), "2026")).isGreaterThanOrEqualTo(0.9);

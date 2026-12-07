@@ -15,7 +15,7 @@
 
     <groupId>ch.chris</groupId>
     <artifactId>chartlists</artifactId>
-    <version>0.11.0</version>
+    <version>0.12.0</version>
     <name>chartlists</name>
     <description>Musik-Charts scrapen und als Playlists bereitstellen</description>
 
