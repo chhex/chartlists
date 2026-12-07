@@ -141,6 +141,17 @@ Lauf. „Jetzt ausfuehren“ und Aktivieren/Deaktivieren wirken sofort (ohne Neu
   `UPDATE scheduled_task SET cron = '0 30 8 * * FRI' WHERE code = 'SCRAPE_GOSPEL';`
   (danach Task kurz deaktivieren/aktivieren oder App neu starten)
 
+## Navigation
+
+Gegliedert nach **Anbieter** (`SITE`): Übersicht mit einem Block pro Anbieter (Charts, neueste Liste,
+Playlist), pro Anbieter eine Seite `/sites/{id}` mit allen Listen. Neue Anbieter erscheinen automatisch
+in der Navigation. Die Queue bleibt eine Seite (ein Song wird einmal entschieden, egal wo er vorkommt).
+
+## Versionen
+
+Ohne `-SNAPSHOT` – jeder Merge auf main wird deployt. Feature-PR: mittlere Stelle (`0.11.0`), Fix: letzte (`0.11.1`).
+Die Version steht im Status-Teil der Startseite.
+
 ## Datenmodell
 
 ```

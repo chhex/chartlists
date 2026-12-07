@@ -1,9 +1,13 @@
 <!DOCTYPE html>
 <html lang="de" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Listen')}"></head>
+<head th:replace="~{fragments :: head(${view.site().name()})}"></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <main>
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <section th:replace="~{fragments :: siteBlock(${view}, false)}"></section>
+
     <h2>Alle Listen</h2>
     <table th:replace="~{fragments :: listTable(${lists})}"></table>
 </main>

@@ -10,6 +10,8 @@ public record ChartList(
         long id,
         Long chartId,
         String chartName,
+        Long siteId,
+        String siteName,
         String origin,
         String title,
         LocalDate chartDate,

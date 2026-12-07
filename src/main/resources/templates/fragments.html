@@ -11,7 +11,8 @@
 <header th:fragment="nav" class="nav">
     <a th:href="@{/}" class="brand">chartlists</a>
     <a th:href="@{/}">Übersicht</a>
-    <a th:href="@{/lists}">Listen</a>
+    <a th:each="s : ${navSites}" th:href="@{/sites/{id}(id=${s.id()})}" th:text="${s.name()}"
+       th:classappend="${activeSiteId != null and activeSiteId == s.id()} ? 'active'">Bluegrass Today</a>
     <a th:href="@{/queue}">Queue<span th:if="${queueCount != null and queueCount > 0}" class="badge"
                                        th:text="${queueCount}">2</span></a>
     <a th:href="@{/tasks}">Tasks</a>
@@ -54,6 +55,49 @@
         </form>
     </details>
 </div>
+
+<!--/* Ein Anbieter: Charts mit neuester Liste und Playlists. v = SiteOverview.SiteView, link = Titel verlinken */-->
+<section th:fragment="siteBlock(v, link)" class="site-block">
+    <h2>
+        <a th:if="${link}" th:href="@{/sites/{id}(id=${v.site().id()})}" th:text="${v.site().name()}">Bluegrass Today</a>
+        <span th:unless="${link}" th:text="${v.site().name()}">Bluegrass Today</span>
+        <a th:href="${v.site().url()}" target="_blank" rel="noopener" class="detail" title="Website des Anbieters">↗</a>
+    </h2>
+    <table class="data">
+        <thead>
+        <tr>
+            <th>Chart</th>
+            <th>Genres</th>
+            <th>Neueste Liste</th>
+            <th class="num">Einträge</th>
+            <th>Playlist</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="r : ${v.charts()}" th:with="t=${r.playlist()}">
+            <td><a th:href="${r.chart().url()}" th:text="${r.chart().name()}" target="_blank" rel="noopener">Weekly</a></td>
+            <td class="muted" th:text="${r.chart().genres()} ?: '–'">Bluegrass</td>
+            <td>
+                <a th:if="${r.latest() != null}" th:href="@{/lists/{id}(id=${r.latest().id()})}"
+                   th:text="${r.latest().chartDateDisplay()}">27.11.2026</a>
+                <span th:if="${r.latest() == null}" class="muted">noch keine</span>
+            </td>
+            <td class="num" th:text="${r.latest() != null ? r.latest().entryCount() : '–'}">50</td>
+            <td>
+                <th:block th:if="${t != null}">
+                    <a th:if="${t.url()}" th:href="${t.url()}" target="_blank" rel="noopener"
+                       th:text="${t.trackCount() != null ? t.trackCount() + ' Songs ↗' : 'öffnen ↗'}">47 Songs ↗</a>
+                    <span th:unless="${t.url()}" class="muted">noch nicht angelegt</span>
+                    <span th:unless="${t.enabled()}" class="muted">(deaktiviert)</span>
+                    <span th:if="${t.lastWrittenAt() != null}" class="detail"
+                          th:text="'geschrieben ' + ${t.lastWrittenDisplay()}"></span>
+                </th:block>
+                <span th:if="${t == null}" class="muted">–</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</section>
 
 <table th:fragment="listTable(rows)" class="data">
     <thead>

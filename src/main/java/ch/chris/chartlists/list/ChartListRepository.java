@@ -20,17 +20,20 @@ import java.util.Optional;
 public class ChartListRepository {
 
     private static final String LIST_SELECT = """
-            SELECT L.ID, L.CHART_ID, C.NAME AS CHART_NAME, L.ORIGIN, L.TITLE,
+            SELECT L.ID, L.CHART_ID, C.NAME AS CHART_NAME, C.SITE_ID, S.NAME AS SITE_NAME, L.ORIGIN, L.TITLE,
                    L.CHART_DATE, L.SCRAPED_AT,
                    (SELECT count(*) FROM CHART_ENTRY E WHERE E.CHART_LIST_ID = L.ID) AS ENTRY_COUNT
               FROM CHART_LIST L
               LEFT JOIN CHART C ON C.ID = L.CHART_ID
+              LEFT JOIN SITE S ON S.ID = C.SITE_ID
             """;
 
     private static final RowMapper<ChartList> LIST_MAPPER = (rs, i) -> new ChartList(
             rs.getLong("ID"),
             rs.getObject("CHART_ID", Long.class),
             rs.getString("CHART_NAME"),
+            rs.getObject("SITE_ID", Long.class),
+            rs.getString("SITE_NAME"),
             rs.getString("ORIGIN"),
             rs.getString("TITLE"),
             rs.getObject("CHART_DATE", LocalDate.class),
@@ -136,6 +139,29 @@ public class ChartListRepository {
                 .param("limit", limit)
                 .query(LIST_MAPPER)
                 .list();
+    }
+
+    /** Alle Listen der Charts eines Anbieters, neueste zuerst. */
+    public List<ChartList> findBySite(long siteId) {
+        return jdbc.sql(LIST_SELECT + " WHERE C.SITE_ID = :siteId ORDER BY L.CHART_DATE DESC, C.NAME, L.ID DESC")
+                .param("siteId", siteId)
+                .query(LIST_MAPPER)
+                .list();
+    }
+
+    /** Pro Chart die neueste Liste, nach Chart-ID. */
+    public Map<Long, ChartList> latestPerChart() {
+        Map<Long, ChartList> byChart = new java.util.HashMap<>();
+        jdbc.sql("""
+                        SELECT * FROM (%s) X
+                         WHERE X.ID IN (SELECT DISTINCT ON (CHART_ID) ID FROM CHART_LIST
+                                         WHERE CHART_ID IS NOT NULL
+                                         ORDER BY CHART_ID, CHART_DATE DESC, ID DESC)
+                        """.formatted(LIST_SELECT))
+                .query(LIST_MAPPER)
+                .list()
+                .forEach(l -> byChart.put(l.chartId(), l));
+        return byChart;
     }
 
     public List<ChartList> findAll() {

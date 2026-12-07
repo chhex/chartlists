@@ -156,3 +156,8 @@ form.row input[type=text] {
 .queue-item .where { font-size: .85rem; color: var(--muted); margin-bottom: .4rem; }
 .queue-item .footer { display: flex; justify-content: flex-end; margin-top: .4rem; }
 tr.skipped td { opacity: .55; }
+
+/* Navigation nach Anbieter */
+.nav a.active { font-weight: 600; text-decoration: underline; }
+.site-block h2 a.detail { font-size: .9rem; font-weight: normal; margin-left: .3rem; }
+.crumbs { margin: 0 0 .3rem; font-size: .9rem; }

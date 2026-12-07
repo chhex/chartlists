@@ -64,18 +64,13 @@ public class ListController {
         this.allowDelete = allowDelete;
     }
 
-    @GetMapping("/lists")
-    public String all(Model model) {
-        model.addAttribute("lists", lists.findAll());
-        return "lists";
-    }
-
     @GetMapping("/lists/{id}")
     public String detail(@PathVariable long id, Model model) {
         ChartList list = lists.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liste " + id + " nicht gefunden"));
         List<ChartEntry> entries = lists.findEntries(id);
         model.addAttribute("list", list);
+        model.addAttribute("activeSiteId", list.siteId());
         model.addAttribute("entries", entries);
         String periodicity = list.chartId() == null ? null
                 : charts.findById(list.chartId()).map(Chart::periodicity).orElse(null);

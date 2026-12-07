@@ -241,7 +241,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
     void homeShowsPlaylists() throws Exception {
         writer.writeAll();
         mvc.perform(get("/"))
-                .andExpect(content().string(containsString("Playlists (Spotify)")))
+                .andExpect(content().string(containsString("2 Songs ↗")))
                 .andExpect(content().string(containsString("https://open.spotify.com/playlist/pl1")));
     }
 }
