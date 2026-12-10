@@ -24,6 +24,8 @@ public class ScrapeService {
 
     private static final Logger log = LoggerFactory.getLogger(ScrapeService.class);
     private static final DateTimeFormatter TITLE_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter TITLE_MONTH =
+            DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.ENGLISH);
 
     public enum Outcome { CREATED, ALREADY_EXISTS }
 
@@ -70,7 +72,8 @@ public class ScrapeService {
             return new ScrapeResult(Outcome.ALREADY_EXISTS, existing.get(), parsed.chartDate(), count);
         }
 
-        String title = chart.name() + " – " + TITLE_DATE.format(parsed.chartDate());
+        DateTimeFormatter titleFormat = "MONTHLY".equals(chart.periodicity()) ? TITLE_MONTH : TITLE_DATE;
+        String title = chart.name() + " – " + titleFormat.format(parsed.chartDate());
         long listId = lists.insertScrapedList(chart.id(), title, parsed.chartDate(), html);
         lists.insertEntries(listId, parsed.entries());
         linker.linkUnlinkedEntries();

@@ -43,7 +43,7 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
     @BeforeEach
     void clean() {
         jdbc.update("DELETE FROM chart_list");
-        jdbc.update("UPDATE CHART SET MIN_ENTRIES = 5 WHERE CODE IN ('BGT_WEEKLY', 'RMR_BLUEGRASS')");
+        jdbc.update("UPDATE CHART SET MIN_ENTRIES = 5 WHERE CODE IN ('BGT_WEEKLY', 'RMR_BLUEGRASS', 'BU_TOP30')");
     }
 
     @Test
@@ -102,6 +102,23 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
                   JOIN CHART_ENTRY E ON E.SEARCH_BASIS_ID = B.ID WHERE E.ID = ?""", first.id()))
                 .containsEntry("key_artist", "bronwyn")
                 .containsEntry("search_artist", "Bronwyn Keith Hynes");
+    }
+
+    @Test
+    void bluegrassUnlimitedMonthly() {
+        when(fetcher.fetch(anyString())).thenReturn(Fixtures.load(Fixtures.BU_TOP30));
+
+        ScrapeResult result = scrapeService.scrape("BU_TOP30");
+
+        assertThat(result.outcome()).isEqualTo(Outcome.CREATED);
+        assertThat(result.chartDate()).isEqualTo(LocalDate.of(2026, 11, 1));
+        assertThat(result.entryCount()).isEqualTo(9);
+        assertThat(lists.findEntries(result.listId()).get(8).currentRankDisplay()).isEqualTo("*8");
+        assertThat(lists.findById(result.listId()).orElseThrow().title())
+                .isEqualTo("Bluegrass Unlimited Top 30 – November 2026");
+
+        // derselbe Monat am naechsten Tag: nichts Neues
+        assertThat(scrapeService.scrape("BU_TOP30").outcome()).isNotEqualTo(Outcome.CREATED);
     }
 
     @Test

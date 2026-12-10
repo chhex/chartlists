@@ -161,11 +161,16 @@ Die Version steht im Status-Teil der Startseite.
 | Anbieter | Parser (`CHART.PARSER`) | Charts | Playlists |
 |---|---|---|---|
 | Bluegrass Today | `BGT_CHART` | Weekly, Grassicana, Gospel | öffentlich |
+| Bluegrass Unlimited | `BU_TOP30` (Liste auf bluegrasscountry.org, monatlich) | Top 30 | privat (keine Terms gefunden) |
 | Roots Music Report | `RMR_SONG_CHART` (ein Parser, Genre steckt in der URL) | Bluegrass, Country, Folk, Blues; Sub-Genres Acoustic/Soul/Classic Blues | privat (Terms: persönliche Nutzung) |
 
 Roots Music Report: Spalten Trend/TW/LW/Song Title/Band/Artist Name/Sub Genre (über die Kopfzeile gefunden).
 Gekürzte Artist-Namen ("Bronwyn") – ist der Name ein Anfang des Slugs im Link (`bronwyn-keith-hynes`),
 wird der volle Name als Suchbegriff der Suchbasis verwendet (`EXTRA.searchArtist`), der Schlüssel bleibt.
+Bluegrass Unlimited: von Hand gepflegte `<ol>`-Liste – Titel in `<strong>`, Strich mal innen, mal aussen, mal fehlend;
+Klammer „(#3 last month, 6 months …)“ oder „(4, 13)“, Vormonat-Tie „T30“ → `*30`; „(tie).“ teilt den Rang;
+nur die erste Liste (die zweite ist der Vormonat). Chart-Datum = Monatserster, Playlist „… · November 2026“.
+
 Neue Chart desselben Anbieters = Zeilen in `CHART`, `CHART_MUSIC_GENRE`, `SCHEDULED_TASK`, `CHART_PLAYLIST`.
 
 ## Datenmodell

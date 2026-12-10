@@ -85,7 +85,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         jdbc.update("""
                 UPDATE CHART_PLAYLIST SET EXTERNAL_ID = NULL, LAST_CHART_LIST_ID = NULL, LAST_TRACK_IDS = NULL,
                        TRACK_COUNT = NULL, LAST_WRITTEN_AT = NULL, ENABLED = true,
-                       IS_PUBLIC = (CHART_ID NOT IN (SELECT ID FROM CHART WHERE CODE LIKE 'RMR%'))""");
+                       IS_PUBLIC = (CHART_ID IN (SELECT ID FROM CHART WHERE CODE LIKE 'BGT%'))""");  // wie nach den Migrationen
         accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
 
         weeklyId = weekly(LocalDate.of(2026, 11, 27),
