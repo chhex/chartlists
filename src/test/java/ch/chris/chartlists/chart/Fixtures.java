@@ -13,6 +13,9 @@ public final class Fixtures {
     /** Gekuerzte RMR-Bluegrass-Seite vom 28.11.2026: 9 Zeilen (▲ ▼ NEW =, LW "-", gekuerzter Artist, Live, feat.). */
     public static final String RMR_BLUEGRASS = "/fixtures/rmr-bluegrass-2026-11-28.html";
 
+    /** Gekuerzte RMR-Sub-Genre-Seite (Acoustic Blues) vom 5.12.2026: 5 Zeilen, keine Spalte "Sub Genre". */
+    public static final String RMR_ACOUSTIC_BLUES = "/fixtures/rmr-acoustic-blues-2026-12-05.html";
+
     private Fixtures() {
     }
 

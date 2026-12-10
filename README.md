@@ -161,7 +161,7 @@ Die Version steht im Status-Teil der Startseite.
 | Anbieter | Parser (`CHART.PARSER`) | Charts | Playlists |
 |---|---|---|---|
 | Bluegrass Today | `BGT_CHART` | Weekly, Grassicana, Gospel | öffentlich |
-| Roots Music Report | `RMR_SONG_CHART` (ein Parser, Genre steckt in der URL) | Bluegrass, Country, Folk, Blues | privat (Terms: persönliche Nutzung) |
+| Roots Music Report | `RMR_SONG_CHART` (ein Parser, Genre steckt in der URL) | Bluegrass, Country, Folk, Blues; Sub-Genres Acoustic/Soul/Classic Blues | privat (Terms: persönliche Nutzung) |
 
 Roots Music Report: Spalten Trend/TW/LW/Song Title/Band/Artist Name/Sub Genre (über die Kopfzeile gefunden).
 Gekürzte Artist-Namen ("Bronwyn") – ist der Name ein Anfang des Slugs im Link (`bronwyn-keith-hynes`),

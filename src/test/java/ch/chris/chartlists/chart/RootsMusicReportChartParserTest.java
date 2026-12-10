@@ -57,6 +57,21 @@ class RootsMusicReportChartParserTest {
     }
 
     @Test
+    void subGenreChartWithoutSubGenreColumn() {
+        ParsedChart c = parser.parse(Fixtures.load(Fixtures.RMR_ACOUSTIC_BLUES));
+
+        assertThat(c.chartDate()).isEqualTo(LocalDate.of(2026, 12, 5));
+        assertThat(c.entries()).extracting(ParsedEntry::currentRank).containsExactly(1, 2, 5, 8, 13);
+        ParsedEntry first = c.entries().get(0);
+        assertThat(first.artist()).isEqualTo("Christopher Wyze & The Tellers");
+        assertThat(first.songTitle()).isEqualTo("Naptown Blues");
+        assertThat(first.extra()).containsEntry("trend", "▲").doesNotContainKey("subGenre");
+        assertThat(c.entries().get(1).extra()).containsEntry("trend", "=");
+        assertThat(c.entries().get(3).previousPeriodRank()).isNull();
+        assertThat(c.entries().get(4).songTitle()).isEqualTo("They Don’t Make ‘Em Like They Used to (feat. Take 6)");
+    }
+
+    @Test
     void fullNameFromSlug() {
         assertThat(RootsMusicReportChartParser.fullNameFromSlug("Bronwyn", "/bands/view/94543/bronwyn-keith-hynes"))
                 .isEqualTo("Bronwyn Keith Hynes");
