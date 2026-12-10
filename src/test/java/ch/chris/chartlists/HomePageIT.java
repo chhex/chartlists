@@ -31,7 +31,7 @@ class HomePageIT extends AbstractIntegrationTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("DB ok")))
-                .andExpect(content().string(containsString("12 – rmr sub genres")))
+                .andExpect(content().string(containsString("13 – bluegrass unlimited")))
                 .andExpect(content().string(containsString("Bluegrass Today Weekly")))
                 .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
                 .andExpect(content().string(containsString("Bluegrass Today Gospel")))
@@ -72,6 +72,16 @@ class HomePageIT extends AbstractIntegrationTest {
                  WHERE C.CODE LIKE 'RMR%' AND NOT P.IS_PUBLIC""", Integer.class)).isEqualTo(7);
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM SCHEDULED_TASK WHERE CODE LIKE 'SCRAPE_RMR%' AND ENABLED", Integer.class)).isEqualTo(7);
+    }
+
+    @Test
+    void bluegrassUnlimitedIsThirdProvider() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(content().string(containsString("Bluegrass Unlimited Top 30")))
+                .andExpect(content().string(containsString("href=\"https://www.bluegrassunlimited.com\"")));
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("""
+                SELECT P.IS_PUBLIC FROM CHART_PLAYLIST P JOIN CHART C ON C.ID = P.CHART_ID
+                 WHERE C.CODE = 'BU_TOP30'""", Boolean.class)).isFalse();
     }
 
     @Test

@@ -16,6 +16,9 @@ public final class Fixtures {
     /** Gekuerzte RMR-Sub-Genre-Seite (Acoustic Blues) vom 5.12.2026: 5 Zeilen, keine Spalte "Sub Genre". */
     public static final String RMR_ACOUSTIC_BLUES = "/fixtures/rmr-acoustic-blues-2026-12-05.html";
 
+    /** Gekuerzte Bluegrass-Unlimited-Seite (November 2026): 9 Sonderfaelle + 2 Zeilen der Vormonat-Liste. */
+    public static final String BU_TOP30 = "/fixtures/bu-top30-2026-11.html";
+
     private Fixtures() {
     }
 
