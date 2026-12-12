@@ -39,6 +39,7 @@
     <div class="match-summary" th:if="${playlist != null}">
         <strong>Playlist:</strong>
         <a th:if="${playlist.url()}" th:href="${playlist.url()}" target="_blank" rel="noopener">auf Spotify öffnen ↗</a>
+        <span th:if="${playlist.accountName() != null}" class="muted" th:text="'bei ' + ${playlist.accountName()}">bei Chris</span>
         <span th:if="${playlist.lastWrittenAt() != null}" class="muted"
               th:text="'zuletzt geschrieben ' + ${playlist.lastWrittenDisplay()} + ', ' + ${playlist.trackCount()} + ' Songs'"></span>
         <span th:if="${playlist.lastWrittenAt() == null}" class="muted">noch nie geschrieben</span>

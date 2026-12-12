@@ -3,11 +3,16 @@
 <head th:replace="~{fragments :: head('Spotify')}"></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
-<main>
+<main class="wide">
     <div th:replace="~{fragments :: flash}"></div>
     <p th:if="${playlistUrl}">
         <a th:href="${playlistUrl}" target="_blank" rel="noopener">Testplaylist in Spotify öffnen &rarr;</a>
     </p>
+    <div th:if="${inviteLink}" class="flash info">
+        Einladungslink (einmal verwendbar, 48 Stunden gültig):
+        <div><input type="text" readonly class="invite-link" th:value="${inviteLink}" onclick="this.select()"
+                    size="70"></div>
+    </div>
 
     <h2>Spotify</h2>
 
@@ -25,54 +30,102 @@
             </td>
         </tr>
         <tr>
+            <th>Tokens</th>
+            <td>
+                <span th:if="${tokensEncrypted}" class="ok">verschlüsselt gespeichert (AES-GCM)</span>
+                <span th:if="${!tokensEncrypted and encryptionKeySet}" class="err">teilweise unverschlüsselt – App neu starten</span>
+                <span th:unless="${encryptionKeySet}" class="err">unverschlüsselt – SPOTIFY_TOKEN_KEY fehlt in der .env</span>
+            </td>
+        </tr>
+    </table>
+
+    <h2>Konten</h2>
+    <p th:if="${accounts.isEmpty()}" class="muted">Noch kein Konto verbunden.</p>
+    <table class="data" th:unless="${accounts.isEmpty()}">
+        <thead>
+        <tr>
             <th>Konto</th>
-            <td>
-                <th:block th:if="${account}">
-                    <span class="ok" th:text="'verbunden: ' + ${account.displayNameOrId()}">verbunden: Chris</span>
-                    <div class="detail" th:text="'Spotify-User-ID ' + ${account.spotifyUserId()}">id</div>
-                </th:block>
-                <span th:unless="${account}" class="muted">nicht verbunden</span>
-            </td>
-        </tr>
-        <tr th:if="${account}">
             <th>Verbunden seit</th>
-            <td>
-                <span th:text="${account.connectedAtDisplay()}">03.12.2026 23:00</span>
-                <div th:class="${account.reconnectSoon()} ? 'detail err' : 'detail'"
-                     th:text="'Neu verbinden spätestens bis ' + ${account.reconnectByDisplay()} + ' (Spotify: 6 Monate)'">
-                </div>
-            </td>
-        </tr>
-        <tr th:if="${account}">
-            <th>Access-Token</th>
-            <td>
-                <span th:text="${account.accessTokenValid()} ? 'gültig bis ' + ${account.accessExpiresAtDisplay()} : 'abgelaufen – wird beim nächsten Aufruf automatisch erneuert'">gültig</span>
-            </td>
-        </tr>
-        <tr th:if="${account}">
+            <th>Neu verbinden bis</th>
             <th>Berechtigungen</th>
-            <td class="detail" th:text="${account.scopes()}">playlist-modify-private …</td>
+            <th></th>
         </tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${accounts}">
+            <td>
+                <span class="artist" th:text="${a.label()}">Chris</span>
+                <span th:if="${a.isDefault()}" class="match-status match-status-valid">Standard</span>
+                <div class="detail" th:text="'Spotify-User-ID ' + ${a.spotifyUserId()}">id</div>
+            </td>
+            <td th:text="${a.connectedAtDisplay()}">03.12.2026 23:00</td>
+            <td th:class="${a.reconnectSoon()} ? 'err' : ''" th:text="${a.reconnectByDisplay()}">03.06.2027</td>
+            <td class="detail" th:text="${a.scopes()}">playlist-modify-private …</td>
+            <td class="action">
+                <form th:unless="${a.isDefault()}" th:action="@{/spotify/accounts/{id}/default(id=${a.id()})}"
+                      method="post" class="inline">
+                    <button type="submit" class="secondary small">Als Standard</button>
+                </form>
+                <form th:action="@{/spotify/accounts/{id}/test-playlist(id=${a.id()})}" method="post" class="inline">
+                    <button type="submit" class="secondary small">Testplaylist</button>
+                </form>
+                <form th:action="@{/spotify/accounts/{id}/disconnect(id=${a.id()})}" method="post" class="inline"
+                      onsubmit="return confirm('Konto trennen? Die gespeicherten Tokens werden gelöscht.');">
+                    <button type="submit" class="danger small">Trennen</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
     </table>
 
     <div class="actions">
         <a th:if="${configured}" class="button" th:href="@{/spotify/connect}"
-           th:text="${account} ? 'Neu verbinden' : 'Mit Spotify verbinden'">Mit Spotify verbinden</a>
-
-        <form th:if="${account}" th:action="@{/spotify/test-playlist}" method="post" class="inline">
-            <button type="submit" class="secondary">Testplaylist anlegen</button>
-        </form>
-
-        <form th:if="${account}" th:action="@{/spotify/disconnect}" method="post" class="inline"
-              onsubmit="return confirm('Spotify-Konto trennen? Die gespeicherten Tokens werden gelöscht.');">
-            <button type="submit" class="danger">Trennen</button>
-        </form>
+           th:text="${accounts.isEmpty()} ? 'Mit Spotify verbinden' : 'Konto verbinden / neu verbinden'">Mit Spotify verbinden</a>
+        <a th:unless="${accounts.isEmpty()}" th:href="@{/spotify/playlists}">Playlists und ihre Konten &rarr;</a>
     </div>
 
     <p class="muted">
-        Verbunden wird genau ein Konto – das Ziel-Konto für die Playlists. Berechtigungen: nur Playlists lesen und
-        schreiben. Die Testplaylist ist privat und leer und kann in Spotify gelöscht werden.
+        Das <strong>Standardkonto</strong> wird für die Suche (Matching) gebraucht und für Playlists, die noch keinem
+        Konto gehören. Jede Playlist gehört genau einem Konto; wer sie sonst noch will, folgt ihr in Spotify.
+        Berechtigungen: nur Playlists lesen und schreiben. Widerrufen jederzeit in Spotify unter
+        Konto &rarr; Apps verwalten.
     </p>
+
+    <h2>Einladungen</h2>
+    <p class="muted">
+        Mit einem Einladungslink verbindet jemand das eigene Spotify-Konto, ohne Zugang zur App: Link öffnen,
+        bei Spotify zustimmen, fertig. Vorher die Spotify-E-Mail der Person im Spotify-Dashboard unter
+        <em>User Management</em> eintragen (Development Mode: höchstens 5 Personen).
+    </p>
+    <form th:action="@{/spotify/invitations}" method="post" class="row">
+        <input type="text" name="note" placeholder="Für wen? z.B. Elena oder Bluegrass Today" required maxlength="200">
+        <button type="submit" class="secondary">Einladungslink erstellen</button>
+    </form>
+    <table class="data" th:unless="${invitations.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Für</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="i : ${invitations}">
+            <td th:text="${i.note()}">Elena</td>
+            <td>
+                <span th:if="${i.used()}" class="ok"
+                      th:text="'verbunden am ' + ${i.usedAtDisplay()} + (${i.accountName()} != null ? ' als ' + ${i.accountName()} : '')">verbunden</span>
+                <span th:if="${i.expired()}" class="muted" th:text="'abgelaufen ' + ${i.expiresAtDisplay()}">abgelaufen</span>
+                <span th:if="${i.valid()}" th:text="'offen, gültig bis ' + ${i.expiresAtDisplay()}">offen</span>
+            </td>
+            <td class="action">
+                <form th:action="@{/spotify/invitations/{id}/delete(id=${i.id()})}" method="post" class="inline">
+                    <button type="submit" class="secondary small" th:text="${i.valid()} ? 'Widerrufen' : 'Entfernen'">Widerrufen</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
 </main>
 </body>
 </html>

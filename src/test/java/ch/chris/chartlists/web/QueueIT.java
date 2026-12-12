@@ -43,6 +43,7 @@ class QueueIT extends AbstractIntegrationTest {
     @Autowired MatchService matchService;
     @Autowired ChartListRepository lists;
     @Autowired SpotifyAccountRepository accounts;
+    long chrisId;
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
 
@@ -68,7 +69,8 @@ class QueueIT extends AbstractIntegrationTest {
     void setUp() {
         jdbc.update("DELETE FROM CHART_LIST");
         jdbc.update("DELETE FROM SEARCH_BASIS");
-        accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
+        accounts.deleteAll();   // shared DB: other ITs may leave further accounts behind
+        chrisId = accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
 
         weeklyId = list("BGT_WEEKLY", LocalDate.of(2026, 11, 27),
                 entry(1, "Authentic Unlimited", "City Of Angels"),

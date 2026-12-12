@@ -27,6 +27,7 @@ Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Die
 5. Matcher (Suchreihe, Score, Schwellen kalibriert) ✅
 6. SEARCH_MATCH (Status) + Approval-Queue ✅
 7. Playlist-Writer (rollend, öffentlich) ✅
+8. Mehrere Spotify-Konten, Einladungslinks, Tokens verschlüsselt ✅
 
 ## Ideen / nächste Schritte
 
@@ -35,6 +36,7 @@ Zugang: die ganze App liegt hinter **Cloudflare Access** (erlaubte E-Mails, Logi
 ### Erledigt
 - Modell geöffnet (V10), Navigation nach Anbieter (0.11.0), **Roots Music Report** (V11, 0.12.0):
   Bluegrass, Country, Folk, Blues – Playlists privat
+- Mehrere Spotify-Konten mit Einladungslink und verschlüsselten Tokens, RMR R&B (V14/V15, 0.15.0)
 
 ### Als Nächstes
 1. ~~**Modell öffnen + Roots Music Report**~~ als erste neue Quelle – Quelle statt Parser, gemeinsame
@@ -57,8 +59,8 @@ Zugang: die ganze App liegt hinter **Cloudflare Access** (erlaubte E-Mails, Logi
 ### Später, bei echtem Interesse
 7. **App öffentlich lesbar** – Übersicht, Listen, Queue ohne Knöpfe; Aktionen nur mit eigenem Google-Login
    (Spring Security, CSRF); dann Cloudflare Access abschalten
-8. **Benutzer und Rollen** für Family & Friends – Admin, Kurator pro Chart, öffentlich; alle Playlists bleiben
-   in einem Spotify-Konto (Development Mode erlaubt nur 5 verbundene Konten)
+8. **Benutzer und Rollen** für Family & Friends – Admin, Kurator pro Chart, öffentlich (Konten für Playlists
+   gibt es schon über Einladungen; Development Mode erlaubt höchstens 5)
 
 ### Irgendwann
 9. **MusicBrainz/ISRC** – objektive Song-Identität: ISRC aus dem Match → MusicBrainz-ID an der Suchbasis
@@ -162,7 +164,7 @@ Die Version steht im Status-Teil der Startseite.
 |---|---|---|---|
 | Bluegrass Today | `BGT_CHART` | Weekly, Grassicana, Gospel | öffentlich |
 | Bluegrass Unlimited | `BU_TOP30` (Liste auf bluegrasscountry.org, monatlich) | Top 30 | privat (keine Terms gefunden) |
-| Roots Music Report | `RMR_SONG_CHART` (ein Parser, Genre steckt in der URL) | Bluegrass, Country, Folk, Blues; Sub-Genres Acoustic/Soul/Classic Blues | privat (Terms: persönliche Nutzung) |
+| Roots Music Report | `RMR_SONG_CHART` (ein Parser, Genre steckt in der URL) | Bluegrass, Country, Folk, Blues, R&B; Sub-Genres Acoustic/Soul/Classic Blues | privat (Terms: persönliche Nutzung) |
 
 Roots Music Report: Spalten Trend/TW/LW/Song Title/Band/Artist Name/Sub Genre (über die Kopfzeile gefunden).
 Gekürzte Artist-Namen ("Bronwyn") – ist der Name ein Anfang des Slugs im Link (`bronwyn-keith-hynes`),
@@ -254,18 +256,47 @@ CHART_ENTRY ──n:0..1──► SEARCH_BASIS (Schlüssel fix, Suchbegriffe edi
 
 ## Spotify
 
-Seite **Spotify**: genau ein Konto verbinden (das Ziel-Konto fuer die Playlists),
-Status, Testplaylist, Trennen.
+Seite **Spotify**: mehrere Konten verbinden, Standardkonto, Testplaylist, Trennen, Einladungen.
+Unterseite **Playlists und ihre Konten**: pro Chart das Konto, dem die Playlist gehört.
 
 - Schlanker OAuth Authorization Code Flow: `/spotify/connect` → Spotify →
-  `/spotify/callback` (mit `state` gegen CSRF). Refresh-Token in `spotify_account`,
-  Access-Token wird bei Bedarf automatisch erneuert (auch fuer den Scheduler).
+  `/spotify/callback` (mit `state` gegen CSRF, `show_dialog=true`, damit man das Konto wechseln kann).
+  Refresh-Token in `spotify_account`, Access-Token wird bei Bedarf automatisch erneuert (auch für den Scheduler).
+- **Mehrere Konten** (V14): eine Zeile pro Spotify-User. Das **Standardkonto** wird für die Suche (Matching)
+  verwendet und für Playlists, die noch keinem Konto gehören. Neu verbinden desselben Users ersetzt nur die Tokens.
+- **Eine Playlist gehört genau einem Konto** (`CHART_PLAYLIST.SPOTIFY_ACCOUNT_ID`, gesetzt beim Anlegen).
+  Nur dessen Token darf sie ändern; wer die Liste sonst noch will, folgt ihr in Spotify.
+  - *Umhängen*: im neuen Konto wird sofort eine neue Playlist angelegt, optional wird die alte im alten
+    Konto entfernt (`DELETE /me/library` – Spotifys „Löschen“).
+  - *Übernehmen*: eine bestehende Playlist des Kontos (Link einfügen) wird ab jetzt gepflegt – Name,
+    Beschreibung und Inhalt werden überschrieben. Geprüft wird, dass sie dem Konto gehört.
+  - Trennen geht erst, wenn dem Konto keine Playlists mehr gehören; das Standardkonto erst, wenn ein
+    anderes Standard ist.
+- **Einladungen**: Einladungslink erstellen (einmal verwendbar, 48 Stunden gültig, gespeichert wird nur der
+  SHA-256-Hash). Die eingeladene Person sieht nur `/invite/…` (Erklärung, auf Englisch) und die
+  Zustimmungsseite von Spotify, danach „Connected – thank you!“. Kein Zugang zur App, keine Tokens per Mail.
+  Widerrufen kann sie jederzeit selbst in Spotify unter *Konto → Apps verwalten*.
+- **Tokens verschlüsselt** (AES-256-GCM, Format `v1:…`). Schlüssel `SPOTIFY_TOKEN_KEY` nur in der `.env`.
+  Bestehende Klartext-Tokens werden beim Start einmal verschlüsselt. Ohne Schlüssel: Klartext + Warnung
+  auf der Spotify-Seite. Schlüssel nicht ändern – sonst alle Konten neu verbinden.
 - Scopes: nur `playlist-read-private playlist-modify-private playlist-modify-public`
-- Spotify laesst den Refresh-Token nach 6 Monaten ablaufen → Seite zeigt das Datum
-- Development Mode (seit Feb 2026): Playlist anlegen ueber `POST /me/playlists`,
-  Songs spaeter ueber `/playlists/{id}/items`
-- Konfiguration: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`
-  (siehe `.env.example`). Lokal die App ueber `http://127.0.0.1:8080` aufrufen.
+- Spotify lässt den Refresh-Token nach 6 Monaten ablaufen → Seite zeigt das Datum pro Konto
+- Development Mode (seit Feb 2026): höchstens 5 Personen, jede im Spotify-Dashboard unter
+  *User Management* eingetragen; `POST /me/playlists`, `/playlists/{id}/items`, `DELETE /me/library`
+- Konfiguration: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`, `SPOTIFY_TOKEN_KEY`
+  (siehe `.env.example`). Lokal die App über `http://127.0.0.1:8080` aufrufen.
+
+### Einrichtung für Einladungen (einmalig)
+
+1. Schlüssel erzeugen und in `/opt/chartlists/.env` eintragen:
+   `echo "SPOTIFY_TOKEN_KEY=$(openssl rand -base64 32)" | sudo tee -a /opt/chartlists/.env`
+   – danach deployen/neu starten. Auf der Spotify-Seite steht dann „verschlüsselt gespeichert“.
+2. Spotify-Dashboard → App → *User Management*: Name und Spotify-E-Mail der eingeladenen Person eintragen.
+3. Cloudflare Zero Trust → Access → Applications → *Add* → Self-hosted, zweimal:
+   - `playlists.comprarli.com` Pfad `invite` – Policy mit Action **Bypass**, Include *Everyone*
+   - `playlists.comprarli.com` Pfad `spotify/callback` – ebenso
+   Spezifischere Pfade haben Vorrang vor der Application für die ganze Domain; der Rest bleibt geschützt.
+4. Auf der Spotify-Seite Einladungslink erstellen, kopieren und schicken.
 
 ## Tests
 

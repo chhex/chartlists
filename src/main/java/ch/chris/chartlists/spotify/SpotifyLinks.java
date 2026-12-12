@@ -10,6 +10,9 @@ public final class SpotifyLinks {
     private static final Pattern URL = Pattern.compile(
             "^https?://open\\.spotify\\.com/(?:intl-[a-z]{2}(?:-[a-z]{2})?/)?track/([A-Za-z0-9]{22})(?:[/?#].*)?$");
     private static final Pattern URI = Pattern.compile("^spotify:track:([A-Za-z0-9]{22})$");
+    private static final Pattern PLAYLIST_URL = Pattern.compile(
+            "^https?://open\\.spotify\\.com/(?:intl-[a-z]{2}(?:-[a-z]{2})?/)?playlist/([A-Za-z0-9]{22})(?:[/?#].*)?$");
+    private static final Pattern PLAYLIST_URI = Pattern.compile("^spotify:playlist:([A-Za-z0-9]{22})$");
     private static final Pattern ID = Pattern.compile("^([A-Za-z0-9]{22})$");
 
     private SpotifyLinks() {
@@ -23,8 +26,20 @@ public final class SpotifyLinks {
         if (input == null) {
             return Optional.empty();
         }
+        return first(input, URL, URI, ID);
+    }
+
+    /** Same for playlists: {@code https://open.spotify.com/playlist/<id>?si=...}, {@code spotify:playlist:<id>} or the ID. */
+    public static Optional<String> playlistId(String input) {
+        return first(input, PLAYLIST_URL, PLAYLIST_URI, ID);
+    }
+
+    private static Optional<String> first(String input, Pattern... patterns) {
+        if (input == null) {
+            return Optional.empty();
+        }
         String s = input.trim();
-        for (Pattern p : new Pattern[]{URL, URI, ID}) {
+        for (Pattern p : patterns) {
             Matcher m = p.matcher(s);
             if (m.matches()) {
                 return Optional.of(m.group(1));

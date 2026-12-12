@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Connect Spotify – chartlists</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f6f7f9;
+               color: #1f2328; margin: 0; padding: 2rem 1rem; line-height: 1.5; }
+        .card { max-width: 34rem; margin: 0 auto; background: #fff; border: 1px solid #d0d7de;
+                border-radius: .5rem; padding: 1.5rem 1.75rem; }
+        h1 { font-size: 1.35rem; margin: 0 0 .75rem; }
+        .ok { color: #1a7f37; }
+        .err { color: #cf222e; }
+        .muted { color: #656d76; font-size: .9rem; }
+        ul { padding-left: 1.2rem; }
+        a.button { display: inline-block; background: #1db954; color: #fff; text-decoration: none; font-weight: 600;
+                   padding: .65rem 1.2rem; border-radius: 2rem; margin: .75rem 0; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Connect your Spotify account</h1>
+    <p>You have been invited to connect your Spotify account to <strong>chartlists</strong>, a small hobby app
+        that turns music charts into Spotify playlists and keeps them up to date automatically.</p>
+    <p>After connecting, chartlists can:</p>
+    <ul>
+        <li>create playlists in your account and update their name, description and songs</li>
+        <li>read your playlists (to check which ones it maintains)</li>
+    </ul>
+    <p>It cannot see your listening history, your e-mail address or anything else, and it does not play music.
+        You can revoke access at any time in Spotify under <em>Account &rarr; Manage apps</em>.</p>
+    <a class="button" th:href="@{/invite/{t}/go(t=${token})}">Continue to Spotify</a>
+    <p class="muted">Spotify will ask you to log in and to agree. Make sure you are logged in with the account
+        that should own the playlists. This link is for <strong th:text="${note}">you</strong>, can be used once
+        and is valid until <span th:text="${expires}">14.12.2026 12:00</span> (Zurich time).</p>
+</div>
+</body>
+</html>

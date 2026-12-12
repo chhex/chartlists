@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title th:text="${title} + ' – chartlists'">chartlists</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f6f7f9;
+               color: #1f2328; margin: 0; padding: 2rem 1rem; line-height: 1.5; }
+        .card { max-width: 34rem; margin: 0 auto; background: #fff; border: 1px solid #d0d7de;
+                border-radius: .5rem; padding: 1.5rem 1.75rem; }
+        h1 { font-size: 1.35rem; margin: 0 0 .75rem; }
+        .ok { color: #1a7f37; }
+        .err { color: #cf222e; }
+        .muted { color: #656d76; font-size: .9rem; }
+        ul { padding-left: 1.2rem; }
+        a.button { display: inline-block; background: #1db954; color: #fff; text-decoration: none; font-weight: 600;
+                   padding: .65rem 1.2rem; border-radius: 2rem; margin: .75rem 0; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1 th:class="${ok} ? 'ok' : 'err'" th:text="(${ok} ? '✔︎ ' : '') + ${title}">Connected – thank you!</h1>
+    <p th:if="${accountName}">Spotify account: <strong th:text="${accountName}">Terry</strong></p>
+    <p th:text="${message}">You can close this page.</p>
+    <p class="muted" th:if="${ok}">You can revoke access at any time in Spotify under
+        <em>Account &rarr; Manage apps</em>.</p>
+</div>
+</body>
+</html>

@@ -39,6 +39,8 @@ app:
     client-secret: ${SPOTIFY_CLIENT_SECRET:}
     # Muss exakt so im Spotify-Dashboard eingetragen sein. Lokal 127.0.0.1, nicht localhost.
     redirect-uri: ${SPOTIFY_REDIRECT_URI:http://127.0.0.1:8080/spotify/callback}
+    # AES key for the tokens at rest: openssl rand -base64 32. Empty = plaintext (local development).
+    token-key: ${SPOTIFY_TOKEN_KEY:}
   match:
     # Ampel fuer den besten Treffer (Score 0..1) - wird an echten Daten kalibriert
     threshold-sure: ${MATCH_THRESHOLD_SURE:0.90}

@@ -47,6 +47,16 @@ public class SpotifyApi {
         }
     }
 
+    /** Just enough of a playlist to check who owns it. */
+    public record PlaylistInfo(String id, String name, Owner owner) {
+        public String ownerId() {
+            return owner == null ? null : owner.id();
+        }
+    }
+
+    public record Owner(String id, @JsonProperty("display_name") String displayName) {
+    }
+
     /** Ein Track aus der Suche, auf das Noetige reduziert. */
     public record Track(String id, String name, List<String> artists, String album, String releaseDate, String isrc) {
     }
@@ -105,6 +115,8 @@ public class SpotifyApi {
                 .queryParam("scope", SCOPES)
                 .queryParam("redirect_uri", props.redirectUri())
                 .queryParam("state", state)
+                // always show the consent page, so a browser logged in as someone else can switch account
+                .queryParam("show_dialog", "true")
                 .encode()
                 .build()
                 .toUriString();
@@ -213,6 +225,34 @@ public class SpotifyApi {
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
             throw new SpotifyApiException("Playlist-Details ändern", e);
+        }
+    }
+
+    /** GET /playlists/{id}, reduced to id, name and owner. */
+    public PlaylistInfo playlist(String accessToken, String playlistId) {
+        try {
+            return api.get().uri(u -> u.path("/playlists/{id}").queryParam("fields", "id,name,owner(id,display_name)")
+                            .build(playlistId))
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .retrieve()
+                    .body(PlaylistInfo.class);
+        } catch (RestClientResponseException e) {
+            throw new SpotifyApiException("Playlist laden", e);
+        }
+    }
+
+    /**
+     * Removes a playlist from the current user's library. For one's own playlist this is what Spotify calls
+     * "delete" (there is no real delete). Since Feb 2026 via DELETE /me/library (scope playlist-modify-public).
+     */
+    public void removePlaylistFromLibrary(String accessToken, String playlistId) {
+        try {
+            api.delete().uri(u -> u.path("/me/library").queryParam("uris", "spotify:playlist:" + playlistId).build())
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException e) {
+            throw new SpotifyApiException("Playlist entfernen", e);
         }
     }
 

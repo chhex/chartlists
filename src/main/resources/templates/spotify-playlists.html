@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Spotify-Playlists')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="wide">
+    <div th:replace="~{fragments :: flash}"></div>
+    <p class="crumbs"><a th:href="@{/spotify}">Spotify</a> &rsaquo;</p>
+    <h2>Playlists und ihre Konten</h2>
+    <p class="muted">
+        Jede Playlist gehört genau einem Konto. <strong>Umhängen</strong> legt im neuen Konto eine neue Playlist an.
+        <strong>Übernehmen</strong> nutzt eine bestehende Playlist des Kontos weiter (z.B. eine, die schon gepflegt
+        wird) – deren Name, Beschreibung und Inhalt werden ab dann überschrieben. Beides schreibt sofort.
+        Ohne Konto wird beim ersten Schreiben das Standardkonto
+        (<span th:text="${defaultAccount} ? ${defaultAccount.displayNameOrId()} : '–'">Chris</span>) verwendet.
+    </p>
+
+    <table class="data">
+        <thead>
+        <tr>
+            <th>Chart</th>
+            <th>Konto</th>
+            <th>Playlist</th>
+            <th>Ändern</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="t : ${targets}" th:id="'p' + ${t.id()}">
+            <td>
+                <span class="artist" th:text="${t.chartName()}">Bluegrass Today Weekly</span>
+                <div class="detail" th:text="(${t.isPublic()} ? 'öffentlich angelegt' : 'privat angelegt')
+                        + (${t.enabled()} ? '' : ' · deaktiviert')">öffentlich</div>
+            </td>
+            <td th:text="${t.accountName()} ?: '–'">Chris</td>
+            <td>
+                <a th:if="${t.url()}" th:href="${t.url()}" target="_blank" rel="noopener">öffnen ↗</a>
+                <span th:unless="${t.url()}" class="muted">noch nicht angelegt</span>
+                <div class="detail" th:if="${t.lastWrittenAt() != null}"
+                     th:text="${t.lastWrittenDisplay()} + ', ' + ${t.trackCount()} + ' Songs'"></div>
+            </td>
+            <td>
+                <details>
+                    <summary class="detail">Konto ändern / übernehmen</summary>
+                    <form th:action="@{/spotify/playlists/{id}/account(id=${t.id()})}" method="post" class="row">
+                        <select name="accountId">
+                            <option th:each="a : ${accounts}" th:value="${a.id()}" th:text="${a.label()}"
+                                    th:selected="${a.id() == t.accountId()}">Chris</option>
+                        </select>
+                        <label class="detail" th:if="${t.externalId() != null}">
+                            <input type="checkbox" name="removeOld" value="true"> alte Playlist entfernen</label>
+                        <button type="submit" class="secondary small">Umhängen</button>
+                    </form>
+                    <form th:action="@{/spotify/playlists/{id}/adopt(id=${t.id()})}" method="post" class="row">
+                        <input type="text" name="link" placeholder="https://open.spotify.com/playlist/…" required>
+                        <select name="accountId">
+                            <option th:each="a : ${accounts}" th:value="${a.id()}" th:text="${a.label()}"
+                                    th:selected="${a.id() == t.accountId()}">Chris</option>
+                        </select>
+                        <label class="detail" th:if="${t.externalId() != null}">
+                            <input type="checkbox" name="removeOld" value="true"> alte Playlist entfernen</label>
+                        <button type="submit" class="secondary small"
+                                onclick="return confirm('Name, Beschreibung und Inhalt dieser Playlist werden ab jetzt überschrieben. Übernehmen?');">Übernehmen</button>
+                    </form>
+                </details>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

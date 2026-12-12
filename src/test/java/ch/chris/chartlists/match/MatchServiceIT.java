@@ -48,6 +48,7 @@ class MatchServiceIT extends AbstractIntegrationTest {
     @Autowired SearchBasisLinker linker;
     @Autowired ChartListRepository lists;
     @Autowired SpotifyAccountRepository accounts;
+    long chrisId;
     @Autowired TaskRunner taskRunner;
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
@@ -66,7 +67,8 @@ class MatchServiceIT extends AbstractIntegrationTest {
     void setUp() {
         jdbc.update("DELETE FROM CHART_LIST");          // Eintraege per Cascade
         jdbc.update("DELETE FROM SEARCH_BASIS");        // Suchen + Treffer per Cascade
-        accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
+        accounts.deleteAll();   // shared DB: other ITs may leave further accounts behind
+        chrisId = accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
 
         Long chartId = jdbc.queryForObject("SELECT ID FROM CHART WHERE CODE = 'BGT_WEEKLY'", Long.class);
         listId = lists.insertScrapedList(chartId, "Test", LocalDate.of(2026, 11, 27), "<html/>");
@@ -333,7 +335,7 @@ class MatchServiceIT extends AbstractIntegrationTest {
 
     @Test
     void withoutSpotifyAccountMatchingFailsClearly() {
-        accounts.delete();
+        accounts.deleteAll();
         assertThatThrownBy(() -> matchService.run(null, false))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Kein Spotify-Konto");
