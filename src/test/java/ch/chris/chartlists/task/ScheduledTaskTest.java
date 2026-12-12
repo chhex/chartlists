@@ -34,4 +34,31 @@ class ScheduledTaskTest {
         assertThat(task("0 15 9 * * *", now, now, "FAILED").lastOutcomeCss()).isEqualTo("err");
     }
 
+
+    @Test
+    void describesSeveralCronsAndFridayHours() {
+        assertThat(task("0 15 9 * * * | 0 5 12-23 * * FRI", null, null, null).cronDescription())
+                .isEqualTo("täglich 09:15 + freitags 12–23 Uhr stündlich (:05)");
+    }
+
+    @Test
+    void nextOfSeveralCronsIsTheEarliest() {
+        java.time.ZoneId zurich = java.time.ZoneId.of("Europe/Zurich");
+        // Friday 2026-12-11 10:00 -> next is Friday 12:05, not Saturday 09:15
+        var friday = java.time.ZonedDateTime.of(2026, 12, 11, 10, 0, 0, 0, zurich);
+        assertThat(Crons.next("0 15 9 * * * | 0 5 12-23 * * FRI", friday))
+                .hasValue(java.time.ZonedDateTime.of(2026, 12, 11, 12, 5, 0, 0, zurich));
+        // Friday 23:30 -> Saturday 09:15
+        var late = java.time.ZonedDateTime.of(2026, 12, 11, 23, 30, 0, 0, zurich);
+        assertThat(Crons.next("0 15 9 * * * | 0 5 12-23 * * FRI", late))
+                .hasValue(java.time.ZonedDateTime.of(2026, 12, 12, 9, 15, 0, 0, zurich));
+    }
+
+    @Test
+    void invalidPartIsRejected() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> Crons.parse("0 15 9 * * * | kaputt"))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> Crons.parse(" | "))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

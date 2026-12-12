@@ -6,8 +6,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.TaskScheduler;
-import org.springframework.scheduling.support.CronExpression;
-import org.springframework.scheduling.support.CronTrigger;
 import org.springframework.stereotype.Service;
 
 import java.time.ZoneId;
@@ -85,7 +83,7 @@ public class TaskSchedulerService {
             return Optional.empty();
         }
         try {
-            return Optional.ofNullable(CronExpression.parse(task.cron()).next(ZonedDateTime.now(zone)));
+            return Crons.next(task.cron(), ZonedDateTime.now(zone));
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
@@ -97,7 +95,7 @@ public class TaskSchedulerService {
             String code = task.code();
             ScheduledFuture<?> future = scheduler.schedule(
                     () -> runner.run(code, TaskTrigger.SCHEDULED),
-                    new CronTrigger(task.cron(), zone));
+                    Crons.trigger(task.cron(), zone));
             if (future != null) {
                 registered.put(code, future);
             }

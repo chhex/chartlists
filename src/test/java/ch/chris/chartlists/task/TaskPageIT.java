@@ -3,6 +3,8 @@ package ch.chris.chartlists.task;
 import ch.chris.chartlists.AbstractIntegrationTest;
 import ch.chris.chartlists.chart.Fixtures;
 import ch.chris.chartlists.chart.HtmlFetcher;
+import ch.chris.chartlists.spotify.SpotifyAccountRepository;
+import ch.chris.chartlists.spotify.SpotifyApi;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,11 +17,18 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -39,6 +48,11 @@ class TaskPageIT extends AbstractIntegrationTest {
     @MockitoBean
     HtmlFetcher fetcher;
 
+    @MockitoBean
+    SpotifyApi api;
+
+    @Autowired SpotifyAccountRepository accounts;
+
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
 
@@ -46,7 +60,12 @@ class TaskPageIT extends AbstractIntegrationTest {
     void reset() {
         jdbc.update("DELETE FROM task_run");
         jdbc.update("DELETE FROM chart_list");
+        jdbc.update("DELETE FROM SEARCH_BASIS");
         jdbc.update("UPDATE scheduled_task SET enabled = true");
+        accounts.deleteAll();
+        jdbc.update("""
+                UPDATE CHART_PLAYLIST SET EXTERNAL_ID = NULL, SPOTIFY_ACCOUNT_ID = NULL, LAST_CHART_LIST_ID = NULL,
+                       LAST_TRACK_IDS = NULL, TRACK_COUNT = NULL, LAST_WRITTEN_AT = NULL, ENABLED = true""");
         // gekuerzte Fixture hat 7 Zeilen
         jdbc.update("UPDATE CHART SET MIN_ENTRIES = 5 WHERE CODE = 'BGT_WEEKLY'");
     }
@@ -64,7 +83,7 @@ class TaskPageIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("Scrape Weekly")))
                 .andExpect(content().string(containsString("Scrape Grassicana")))
                 .andExpect(content().string(containsString("Scrape Gospel")))
-                .andExpect(content().string(containsString("täglich 09:15")))
+                .andExpect(content().string(containsString("täglich 09:15 + freitags 12–23 Uhr stündlich (:05)")))
                 .andExpect(content().string(containsString("Scheduler global deaktiviert")))
                 .andExpect(content().string(containsString("noch nie gelaufen")));
     }
@@ -148,4 +167,50 @@ class TaskPageIT extends AbstractIntegrationTest {
                 "SELECT enabled FROM scheduled_task WHERE code = ?", Boolean.class, code));
     }
 
+
+    // --- new list: match and write right away ------------------------------------------------------------
+
+    private String lastMessage() {
+        return jdbc.queryForObject("SELECT message FROM task_run ORDER BY id DESC LIMIT 1", String.class);
+    }
+
+    @Test
+    void newListIsMatchedAndItsPlaylistWrittenRightAway() throws Exception {
+        when(fetcher.fetch(anyString())).thenReturn(Fixtures.load(Fixtures.BGT_WEEKLY));
+        long chris = accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc",
+                OffsetDateTime.now().plusHours(1));
+        jdbc.update("""
+                UPDATE CHART_PLAYLIST SET EXTERNAL_ID = 'plW', SPOTIFY_ACCOUNT_ID = ?
+                 WHERE CHART_ID = (SELECT ID FROM CHART WHERE CODE = 'BGT_WEEKLY')""", chris);
+        when(api.searchTracks(eq("acc"), anyString(), eq(10))).thenReturn(List.of());
+
+        mvc.perform(post("/tasks/SCRAPE_WEEKLY/run")).andExpect(flash().attributeExists("success"));
+
+        assertThat(lastMessage()).contains("Einträgen gespeichert", "Matching: ", " gesucht: 0 sicher",
+                "Playlist Bluegrass Today Weekly: geschrieben, 0 von ");
+        verify(api, atLeastOnce()).searchTracks(eq("acc"), anyString(), eq(10));
+        verify(api).replacePlaylistItems("acc", "plW", List.of());
+    }
+
+    @Test
+    void playlistWithoutOwnerIsNotCreatedAsSideEffect() throws Exception {
+        when(fetcher.fetch(anyString())).thenReturn(Fixtures.load(Fixtures.BGT_WEEKLY));
+        accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
+        when(api.searchTracks(eq("acc"), anyString(), eq(10))).thenReturn(List.of());
+
+        mvc.perform(post("/tasks/SCRAPE_WEEKLY/run"));
+
+        assertThat(lastMessage()).contains("Matching: ", " gesucht").doesNotContain("Playlist");
+        verify(api, never()).createPlaylist(anyString(), anyString(), anyString(), anyBoolean());
+    }
+
+    @Test
+    void failingFollowUpDoesNotFailTheScrape() throws Exception {
+        when(fetcher.fetch(anyString())).thenReturn(Fixtures.load(Fixtures.BGT_WEEKLY));   // no account at all
+
+        mvc.perform(post("/tasks/SCRAPE_WEEKLY/run")).andExpect(flash().attributeExists("success"));
+
+        assertThat(jdbc.queryForObject("SELECT outcome FROM task_run", String.class)).isEqualTo("CREATED");
+        assertThat(lastMessage()).contains("Matching fehlgeschlagen: Kein Spotify-Konto verbunden");
+    }
 }

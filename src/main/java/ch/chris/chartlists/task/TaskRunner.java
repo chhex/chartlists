@@ -3,6 +3,7 @@ package ch.chris.chartlists.task;
 import ch.chris.chartlists.chart.ScrapeService;
 import ch.chris.chartlists.chart.ScrapeService.ScrapeResult;
 import ch.chris.chartlists.match.MatchService;
+import ch.chris.chartlists.playlist.PlaylistRepository;
 import ch.chris.chartlists.playlist.PlaylistWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,14 +40,41 @@ public class TaskRunner {
     private final ScrapeService scrapeService;
     private final MatchService matchService;
     private final PlaylistWriter playlistWriter;
+    private final PlaylistRepository playlistRepository;
     private final Set<String> running = ConcurrentHashMap.newKeySet();
 
     public TaskRunner(TaskRepository tasks, ScrapeService scrapeService, MatchService matchService,
-                      PlaylistWriter playlistWriter) {
+                      PlaylistWriter playlistWriter, PlaylistRepository playlistRepository) {
         this.tasks = tasks;
         this.scrapeService = scrapeService;
         this.matchService = matchService;
         this.playlistWriter = playlistWriter;
+        this.playlistRepository = playlistRepository;
+    }
+
+    /**
+     * A new list does not wait for the daily tasks: search its songs and write its playlist right away
+     * (only if the playlist exists or has an owner, see {@link PlaylistWriter#writeIfReady}).
+     * Errors here do not fail the scrape; the daily MATCH and PLAYLIST tasks remain as a safety net.
+     */
+    String afterNewList(long listId) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            MatchService.Summary m = matchService.run(listId, false);
+            sb.append(" Matching: ").append(m.searched() == 0 ? "nichts zu suchen" : m.text()).append('.');
+        } catch (Exception e) {
+            log.warn("Matching after new list {} failed", listId, e);
+            sb.append(" Matching fehlgeschlagen: ").append(e.getMessage()).append('.');
+        }
+        try {
+            playlistRepository.chartIdOfList(listId)
+                    .flatMap(playlistWriter::writeIfReady)
+                    .ifPresent(p -> sb.append(" Playlist ").append(p.text()).append('.'));
+        } catch (Exception e) {
+            log.warn("Writing playlist after new list {} failed", listId, e);
+            sb.append(" Playlist fehlgeschlagen: ").append(e.getMessage()).append('.');
+        }
+        return sb.toString();
     }
 
     public RunResult run(String code, TaskTrigger trigger) {
@@ -69,7 +97,8 @@ public class TaskRunner {
                     listId = r.listId();
                     String date = DATE.format(r.chartDate());
                     message = switch (r.outcome()) {
-                        case CREATED -> "Liste vom " + date + " mit " + r.entryCount() + " Einträgen gespeichert.";
+                        case CREATED -> "Liste vom " + date + " mit " + r.entryCount() + " Einträgen gespeichert."
+                                + afterNewList(r.listId());
                         case ALREADY_EXISTS -> "Liste vom " + date + " ist bereits vorhanden – nichts gespeichert.";
                     };
                 }
