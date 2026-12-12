@@ -32,7 +32,14 @@ import java.util.regex.Pattern;
  *  4-7: Spins TW, LW, 2W, Total (koennen leer sein)
  * </pre>
  * Das Chart-Datum steht im Kopf: {@code <h4>Posted November 27, 2026<br>...}.
- * Vermutlich nutzen Grassicana und Gospel dasselbe Layout - das pruefen wir in Schritt 3.
+ * <p>
+ * Monthly chart ({@code div.bgt-chart--monthly}), 4 cells per row:
+ * <pre>
+ *  0: rank last month (number, "*30", "D" debut, "R" reentry)   1: rank ("*22" = tie)
+ *  2: artist / title / (label) songwriters, as above              3: total spins of the month
+ * </pre>
+ * "Posted December 1, 2026 – reflects actual airplay logged for previous month": the list date is the
+ * first day of the month the airplay belongs to (November 2026), like Bluegrass Unlimited.
  */
 @Component
 public class BluegrassTodayChartParser implements ChartParser {
@@ -41,6 +48,7 @@ public class BluegrassTodayChartParser implements ChartParser {
 
     private static final Pattern POSTED =
             Pattern.compile("Posted\\s+([A-Za-z]+\\s+\\d{1,2},\\s+\\d{4})");
+    private static final Pattern LABEL_FIRST = Pattern.compile("^\\(([^)]*)\\)\\s*(.*)$");
     private static final DateTimeFormatter POSTED_DATE =
             DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US);
 
@@ -58,18 +66,20 @@ public class BluegrassTodayChartParser implements ChartParser {
             throw new ChartParseException("Keine Chart-Tabelle (div.bgt-chart table) gefunden");
         }
 
-        LocalDate chartDate = parseChartDate(table);
+        boolean monthly = doc.selectFirst("div.bgt-chart.bgt-chart--monthly") != null;
+        LocalDate posted = parseChartDate(table);
+        LocalDate chartDate = monthly ? posted.minusMonths(1).withDayOfMonth(1) : posted;
 
         Elements rows = table.select("tbody > tr");
         List<ParsedEntry> entries = new ArrayList<>(rows.size());
         int position = 0;
         for (Element row : rows) {
             Elements cells = row.select("> td");
-            if (cells.size() < 8) {
+            if (cells.size() < (monthly ? 4 : 8)) {
                 continue; // keine Datenzeile
             }
             position++;
-            entries.add(parseRow(position, cells));
+            entries.add(monthly ? parseMonthlyRow(position, cells) : parseRow(position, cells));
         }
 
         if (entries.isEmpty()) {
@@ -132,6 +142,50 @@ public class BluegrassTodayChartParser implements ChartParser {
                 songwriters,
                 toInt(cells.get(4).text()),
                 extra);
+    }
+
+    private ParsedEntry parseMonthlyRow(int position, Elements cells) {
+        String rankLm = blankToNull(cells.get(0).text());
+        String rankRaw = cells.get(1).text().trim();
+        String[] artistTitle = artistAndTitle(position, cells.get(2));
+        String[] labelWriters = labelAndSongwriters(cells.get(2));
+        return new ParsedEntry(
+                position,
+                toInt(rankRaw.replace("*", "")),
+                rankRaw.startsWith("*"),
+                rankLm,
+                artistTitle[0],
+                artistTitle[1],
+                labelWriters[0],
+                labelWriters[1],
+                toInt(cells.get(3).text()),
+                Map.of());
+    }
+
+    private static String[] artistAndTitle(int position, Element info) {
+        Elements strongs = info.select("> strong");
+        if (strongs.size() < 2) {
+            throw new ChartParseException("Zeile " + position + ": Artist/Titel nicht gefunden");
+        }
+        return new String[]{strongs.get(0).text().trim(), strongs.get(1).text().trim()};
+    }
+
+    /**
+     * Monthly: "(Label) Songwriters" without &lt;br&gt; in between; weekly: "(Label)&lt;br&gt;Songwriters".
+     */
+    private static String[] labelAndSongwriters(Element info) {
+        Element span = info.selectFirst("> span");
+        if (span == null) {
+            return new String[]{null, null};
+        }
+        String[] parts = splitAtFirstBr(span);
+        if (parts[1].isEmpty()) {
+            Matcher m = LABEL_FIRST.matcher(parts[0]);
+            if (m.matches()) {
+                return new String[]{blankToNull(m.group(1)), blankToNull(m.group(2))};
+            }
+        }
+        return new String[]{stripParens(parts[0]), blankToNull(parts[1])};
     }
 
     /** Text vor und nach dem ersten &lt;br&gt; im Span: [Label, Songwriter]. */

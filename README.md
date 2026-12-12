@@ -39,6 +39,7 @@ Zugang: die ganze App liegt hinter **Cloudflare Access** (erlaubte E-Mails, Logi
   Bluegrass, Country, Folk, Blues – Playlists privat
 - Mehrere Spotify-Konten mit Einladungslink und verschlüsselten Tokens, RMR R&B (V14/V15, 0.15.0)
 - Freitags-Fahrplan, neue Liste und Queue-Entscheide schreiben die Playlist sofort (V16, 0.16.0)
+- Bluegrass Today Monthly, Monitor Latino Salsa RD (Jahres-Chart, Periodizität `YEARLY`) (V17, 0.17.0)
 
 ### Als Nächstes
 1. ~~**Modell öffnen + Roots Music Report**~~ als erste neue Quelle – Quelle statt Parser, gemeinsame
@@ -174,8 +175,9 @@ Die Version steht im Status-Teil der Startseite.
 
 | Anbieter | Parser (`CHART.PARSER`) | Charts | Playlists |
 |---|---|---|---|
-| Bluegrass Today | `BGT_CHART` | Weekly, Grassicana, Gospel | öffentlich |
+| Bluegrass Today | `BGT_CHART` (Weekly-Layout mit 8, Monthly-Layout mit 4 Spalten) | Weekly, Grassicana, Gospel, Monthly | Weekly-Charts öffentlich angelegt, Monthly privat |
 | Bluegrass Unlimited | `BU_TOP30` (Liste auf bluegrasscountry.org, monatlich) | Top 30 | privat (keine Terms gefunden) |
+| Monitor Latino | `MONITOR_LATINO` (JSON in der Seite, `var result`) | Salsa RD, Jahres-Summe (`YEARLY`, Datum = Ende des Zeitraums; Jahr steht in der URL) | privat (keine Terms gefunden) |
 | Roots Music Report | `RMR_SONG_CHART` (ein Parser, Genre steckt in der URL) | Bluegrass, Country, Folk, Blues, R&B; Sub-Genres Acoustic/Soul/Classic Blues | privat (Terms: persönliche Nutzung) |
 
 Roots Music Report: Spalten Trend/TW/LW/Song Title/Band/Artist Name/Sub Genre (über die Kopfzeile gefunden).

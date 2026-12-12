@@ -50,6 +50,15 @@ public class ScrapeService {
         this.linker = linker;
     }
 
+    /** "27.11.2026" (weekly), "November 2026" (monthly), "2026 (Stand 30.11.2026)" (yearly running total). */
+    static String periodLabel(String periodicity, LocalDate chartDate) {
+        return switch (periodicity == null ? "" : periodicity) {
+            case "MONTHLY" -> TITLE_MONTH.format(chartDate);
+            case "YEARLY" -> chartDate.getYear() + " (Stand " + TITLE_DATE.format(chartDate) + ")";
+            default -> TITLE_DATE.format(chartDate);
+        };
+    }
+
     @Transactional
     public ScrapeResult scrape(String chartCode) {
         Chart chart = charts.findByCode(chartCode)
@@ -72,8 +81,7 @@ public class ScrapeService {
             return new ScrapeResult(Outcome.ALREADY_EXISTS, existing.get(), parsed.chartDate(), count);
         }
 
-        DateTimeFormatter titleFormat = "MONTHLY".equals(chart.periodicity()) ? TITLE_MONTH : TITLE_DATE;
-        String title = chart.name() + " – " + titleFormat.format(parsed.chartDate());
+        String title = chart.name() + " – " + periodLabel(chart.periodicity(), parsed.chartDate());
         long listId = lists.insertScrapedList(chart.id(), title, parsed.chartDate(), html);
         lists.insertEntries(listId, parsed.entries());
         linker.linkUnlinkedEntries();

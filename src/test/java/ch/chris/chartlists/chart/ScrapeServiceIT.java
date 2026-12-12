@@ -122,6 +122,33 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void bluegrassTodayMonthly() {
+        when(fetcher.fetch(anyString())).thenReturn(Fixtures.load(Fixtures.BGT_MONTHLY));
+
+        ScrapeResult result = scrapeService.scrape("BGT_MONTHLY");
+
+        assertThat(result.outcome()).isEqualTo(Outcome.CREATED);
+        assertThat(result.chartDate()).isEqualTo(LocalDate.of(2026, 11, 1));
+        assertThat(result.entryCount()).isEqualTo(31);
+        assertThat(lists.findById(result.listId()).orElseThrow().title())
+                .isEqualTo("Bluegrass Today Monthly – November 2026");
+    }
+
+    @Test
+    void monitorLatinoYearlyRunningTotal() {
+        when(fetcher.fetch(anyString())).thenReturn(Fixtures.load(Fixtures.ML_SALSA_RD));
+
+        ScrapeResult result = scrapeService.scrape("ML_SALSA_RD_YEAR");
+
+        assertThat(result.outcome()).isEqualTo(Outcome.CREATED);
+        assertThat(result.chartDate()).isEqualTo(LocalDate.of(2026, 11, 30));
+        assertThat(result.entryCount()).isEqualTo(106);
+        assertThat(lists.findById(result.listId()).orElseThrow().title())
+                .isEqualTo("Monitor Latino Salsa RD – 2026 (Stand 30.11.2026)");
+        assertThat(lists.findEntries(result.listId()).get(5).extra()).containsEntry("searchArtist", "Wilbert Taveras");
+    }
+
+    @Test
     void secondRunForSameChartDateStoresNothing() {
         when(fetcher.fetch(anyString())).thenReturn(Fixtures.load(Fixtures.BGT_WEEKLY));
 

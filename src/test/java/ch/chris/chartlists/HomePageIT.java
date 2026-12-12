@@ -31,7 +31,7 @@ class HomePageIT extends AbstractIntegrationTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("DB ok")))
-                .andExpect(content().string(containsString("16 – friday schedule")))
+                .andExpect(content().string(containsString("17 – bgt monthly and monitor latino")))
                 .andExpect(content().string(containsString("Bluegrass Today Weekly")))
                 .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
                 .andExpect(content().string(containsString("Bluegrass Today Gospel")))
@@ -67,6 +67,8 @@ class HomePageIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("RMR Blues")))
                 .andExpect(content().string(containsString("RMR Acoustic Blues")))
                 .andExpect(content().string(containsString("RMR R&amp;B")))
+                .andExpect(content().string(containsString("Bluegrass Today Monthly")))
+                .andExpect(content().string(containsString("Monitor Latino Salsa RD")))
                 .andExpect(content().string(containsString("href=\"https://www.rootsmusicreport.com\"")));
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM CHART_PLAYLIST P JOIN CHART C ON C.ID = P.CHART_ID

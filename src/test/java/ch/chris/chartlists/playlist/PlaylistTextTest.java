@@ -32,6 +32,13 @@ class PlaylistTextTest {
     }
 
     @Test
+    void yearlyNameShowsYear() {
+        CurrentList ytd = new CurrentList(11, "Monitor Latino Salsa RD", LocalDate.of(2026, 11, 30), 106);
+        assertThat(PlaylistWriter.name("Monitor Latino Salsa RD", "YEARLY", ytd))
+                .isEqualTo("Monitor Latino Salsa RD · 2026");
+    }
+
+    @Test
     void monthlyNameShowsMonth() {
         assertThat(PlaylistWriter.name("Bluegrass Today Monthly", "MONTHLY", LIST))
                 .isEqualTo("Bluegrass Today Monthly · November 2026");
