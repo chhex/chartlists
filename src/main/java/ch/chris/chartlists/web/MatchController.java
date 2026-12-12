@@ -7,6 +7,7 @@ import ch.chris.chartlists.match.MatchService;
 import ch.chris.chartlists.match.MatchService.Level;
 import ch.chris.chartlists.match.QueueRepository;
 import ch.chris.chartlists.match.QueueRepository.QueueItem;
+import ch.chris.chartlists.playlist.PlaylistWriter;
 import ch.chris.chartlists.spotify.SpotifyLinks;
 import ch.chris.chartlists.spotify.SpotifyService;
 import org.slf4j.Logger;
@@ -44,13 +45,16 @@ public class MatchController {
     private final MatchRepository matches;
     private final MatchService matchService;
     private final SpotifyService spotify;
+    private final PlaylistWriter playlistWriter;
 
     public MatchController(QueueRepository queue, MatchRepository matches, MatchService matchService,
-                           SpotifyService spotify) {
+                           SpotifyService spotify,
+                           PlaylistWriter playlistWriter) {
         this.queue = queue;
         this.matches = matches;
         this.matchService = matchService;
         this.spotify = spotify;
+        this.playlistWriter = playlistWriter;
     }
 
     @GetMapping("/queue")
@@ -77,7 +81,7 @@ public class MatchController {
     public String approve(@PathVariable long basisId, @RequestParam long resultId,
                           @RequestParam(required = false) String back, RedirectAttributes redirect) {
         if (matches.approve(basisId, matchService.spotifyServiceId(), resultId)) {
-            redirect.addFlashAttribute("success", "Kandidat übernommen ✔︎");
+            redirect.addFlashAttribute("success", "Kandidat übernommen ✔︎" + playlists(basisId));
         } else {
             redirect.addFlashAttribute("error", "Kandidat gehört nicht zu diesem Song");
         }
@@ -89,7 +93,7 @@ public class MatchController {
                        @RequestParam(required = false) String back, RedirectAttributes redirect) {
         SpotifyLinks.trackId(link).ifPresentOrElse(id -> {
             matches.manualLink(basisId, matchService.spotifyServiceId(), id);
-            redirect.addFlashAttribute("success", "Link übernommen ✔︎");
+            redirect.addFlashAttribute("success", "Link übernommen ✔︎" + playlists(basisId));
         }, () -> redirect.addFlashAttribute("error",
                 "Kein Spotify-Track-Link erkannt (erwartet: https://open.spotify.com/track/…)"));
         return back(back);
@@ -105,7 +109,7 @@ public class MatchController {
                 case UNCERTAIN -> "Neu gesucht: unsicher – bitte Kandidat wählen";
                 case ERROR -> "Neu gesucht: Suche fehlgeschlagen";
                 default -> "Neu gesucht: nichts gefunden";
-            });
+            } + (level == Level.SURE ? playlists(basisId) : ""));
         } catch (Exception e) {
             log.warn("Korrektur fuer Suchbasis {} fehlgeschlagen", basisId, e);
             redirect.addFlashAttribute("error", "Korrektur fehlgeschlagen: " + e.getMessage());
@@ -117,7 +121,7 @@ public class MatchController {
     public String reset(@PathVariable long basisId, @RequestParam(required = false) String back,
                         RedirectAttributes redirect) {
         matches.reset(basisId, matchService.spotifyServiceId());
-        redirect.addFlashAttribute("info", "Zurückgesetzt – der Song wartet in der Queue");
+        redirect.addFlashAttribute("info", "Zurückgesetzt – der Song wartet in der Queue" + playlists(basisId));
         return back(back);
     }
 
@@ -135,6 +139,20 @@ public class MatchController {
         queue.unskip(entryId);
         redirect.addFlashAttribute("info", "Wieder in der Queue");
         return back(back);
+    }
+
+    /** Rewrite affected playlists right away; " · Playlist X: geschrieben, …" for the flash message. */
+    private String playlists(long basisId) {
+        try {
+            List<PlaylistWriter.ChartResult> results = playlistWriter.afterMatchChange(basisId);
+            return results.stream()
+                    .filter(r -> r.outcome() != PlaylistWriter.Outcome.UNCHANGED)
+                    .map(r -> " · Playlist " + r.text())
+                    .reduce("", String::concat);
+        } catch (Exception e) {
+            log.warn("Writing playlists after change of basis {} failed", basisId, e);
+            return " · Playlist nicht geschrieben: " + e.getMessage();
+        }
     }
 
     static String back(String back) {

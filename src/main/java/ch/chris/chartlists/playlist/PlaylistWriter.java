@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Locale;
 
 /**
@@ -74,7 +75,7 @@ public class PlaylistWriter {
      * without an owner yet are created in the default account. Errors of one chart or account do not stop
      * the others.
      */
-    public Summary writeAll() {
+    public synchronized Summary writeAll() {
         long serviceId = matchService.spotifyServiceId();
         Tokens tokens = new Tokens();
         List<ChartResult> results = new ArrayList<>();
@@ -89,11 +90,34 @@ public class PlaylistWriter {
     }
 
     /** One chart, even if nothing changed (button in the list view, after reassigning or adopting). */
-    public ChartResult writeChart(long chartId) {
+    public synchronized ChartResult writeChart(long chartId) {
         long serviceId = matchService.spotifyServiceId();
         Target t = repo.target(chartId, serviceId)
                 .orElseThrow(() -> new IllegalStateException("Für diese Chart ist keine Playlist eingerichtet"));
         return write(t, new Tokens(), true);
+    }
+
+    /**
+     * Event-driven write (new list scraped, match approved): only charts whose playlist already exists or has
+     * an owner assigned – a brand-new playlist is never created as a side effect in the default account.
+     * Writes only if something changed. Empty if there was nothing to do.
+     */
+    public synchronized Optional<ChartResult> writeIfReady(long chartId) {
+        long serviceId = matchService.spotifyServiceId();
+        Target t = repo.target(chartId, serviceId).orElse(null);
+        if (t == null || !t.enabled() || (t.externalId() == null && t.accountId() == null)) {
+            return Optional.empty();
+        }
+        return Optional.of(write(t, new Tokens(), false));
+    }
+
+    /** After a match changed (approve, link, correct, reset): rewrite the playlists whose current list has it. */
+    public List<ChartResult> afterMatchChange(long basisId) {
+        List<ChartResult> results = new ArrayList<>();
+        for (long chartId : repo.chartsWithBasisInCurrentList(basisId)) {
+            writeIfReady(chartId).ifPresent(results::add);
+        }
+        return results;
     }
 
     /** Access tokens per account for one run (refresh at most once per account). */

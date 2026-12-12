@@ -28,6 +28,7 @@ Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Die
 6. SEARCH_MATCH (Status) + Approval-Queue ✅
 7. Playlist-Writer (rollend, öffentlich) ✅
 8. Mehrere Spotify-Konten, Einladungslinks, Tokens verschlüsselt ✅
+9. Freitags-Fahrplan, ereignisgesteuertes Matching und Schreiben ✅
 
 ## Ideen / nächste Schritte
 
@@ -37,6 +38,7 @@ Zugang: die ganze App liegt hinter **Cloudflare Access** (erlaubte E-Mails, Logi
 - Modell geöffnet (V10), Navigation nach Anbieter (0.11.0), **Roots Music Report** (V11, 0.12.0):
   Bluegrass, Country, Folk, Blues – Playlists privat
 - Mehrere Spotify-Konten mit Einladungslink und verschlüsselten Tokens, RMR R&B (V14/V15, 0.15.0)
+- Freitags-Fahrplan, neue Liste und Queue-Entscheide schreiben die Playlist sofort (V16, 0.16.0)
 
 ### Als Nächstes
 1. ~~**Modell öffnen + Roots Music Report**~~ als erste neue Quelle – Quelle statt Parser, gemeinsame
@@ -140,8 +142,18 @@ Lauf. „Jetzt ausfuehren“ und Aktivieren/Deaktivieren wirken sofort (ohne Neu
 
 - Tabelle `scheduled_task` (Cron im Spring-Format, 6 Felder, Zone Europe/Zurich),
   Laufprotokoll in `task_run`
-- Default: taeglich 09:15 fuer Weekly, Grassicana, Gospel – dank Duplikat-Schutz
+- Default: täglich 09:15 für Weekly, Grassicana, Gospel – dank Duplikat-Schutz
   schadet ein Lauf ohne neue Daten nicht
+- **Mehrere Zeiten pro Task**: Cron-Ausdrücke mit `|` trennen; der Task läuft zur frühesten.
+  **Freitags-Fahrplan** (V16): die drei BGT-Charts zusätzlich freitags stündlich 12:05–23:05
+  (`0 15 9 * * * | 0 5 12-23 * * FRI`) – Bluegrass Today veröffentlicht freitags
+- **Neue Liste → sofort weiter**: speichert ein Scrape eine neue Liste, laufen gleich das Matching dieser
+  Liste und das Schreiben ihrer Playlist (Ergebnis in der Task-Meldung). Geschrieben wird nur, wenn die
+  Playlist schon existiert oder einem Konto zugewiesen ist – nie eine neue im Standardkonto als Nebeneffekt.
+  Fehler dabei lassen den Scrape nicht scheitern; `MATCH_SPOTIFY` 09:30 und `WRITE_SPOTIFY` 09:45 bleiben
+  als Sicherheitsnetz
+- **Queue → sofort weiter**: Übernehmen, Link, Korrektur mit sicherem Treffer und Zurücksetzen schreiben die
+  betroffenen Playlists gleich nach (gleiche Regel); die Meldung zeigt das Ergebnis
 - `SCHEDULER_ENABLED`: lokal aus (Default), auf dem NUC an (docker-compose.nuc.yml)
 - Cron aendern vorerst per SQL, z.B.
   `UPDATE scheduled_task SET cron = '0 30 8 * * FRI' WHERE code = 'SCRAPE_GOSPEL';`

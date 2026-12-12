@@ -32,6 +32,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -380,5 +381,29 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         mvc.perform(post("/spotify/accounts/{id}/disconnect", chrisId))
                 .andExpect(flash().attribute("error", containsString("besitzt noch")));
         assertThat(accounts.findById(chrisId)).isPresent();
+    }
+
+    // --- event-driven writing ------------------------------------------------------------------------------
+
+    @Test
+    void manualLinkInQueueRewritesExistingPlaylistRightAway() throws Exception {
+        writer.writeAll();                                     // pl1 with t1, t3
+        long basis = jdbc.queryForObject("SELECT ID FROM SEARCH_BASIS WHERE KEY_TITLE = 'nowhere song'", Long.class);
+
+        mvc.perform(post("/matches/{id}/link", basis).param("link", "spotify:track:4uLU6hMCjMI75M1A2tKUQC"))
+                .andExpect(flash().attribute("success",
+                        containsString("Playlist Bluegrass Today Weekly: geschrieben, 3 von 3 Songs")));
+
+        verify(api).replacePlaylistItems("acc", "pl1", List.of("t1", "4uLU6hMCjMI75M1A2tKUQC", "t3"));
+    }
+
+    @Test
+    void approveDoesNotCreatePlaylistThatDoesNotExistYet() throws Exception {
+        long basis = jdbc.queryForObject("SELECT ID FROM SEARCH_BASIS WHERE KEY_TITLE = 'nowhere song'", Long.class);
+
+        mvc.perform(post("/matches/{id}/link", basis).param("link", "spotify:track:4uLU6hMCjMI75M1A2tKUQC"))
+                .andExpect(flash().attribute("success", not(containsString("Playlist"))));
+
+        verify(api, never()).createPlaylist(anyString(), anyString(), anyString(), anyBoolean());
     }
 }

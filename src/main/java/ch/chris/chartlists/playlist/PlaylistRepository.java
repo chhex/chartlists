@@ -81,6 +81,27 @@ public class PlaylistRepository {
                 rs.getObject("SPOTIFY_ACCOUNT_ID", Long.class), rs.getString("ACCOUNT_NAME"));
     }
 
+    /** Chart of a list (null for lists without chart). */
+    public Optional<Long> chartIdOfList(long listId) {
+        return jdbc.sql("SELECT CHART_ID FROM CHART_LIST WHERE ID = :id AND CHART_ID IS NOT NULL")
+                .param("id", listId).query(Long.class).optional();
+    }
+
+    /** Charts whose current (newest) list contains this search basis. */
+    public List<Long> chartsWithBasisInCurrentList(long basisId) {
+        return jdbc.sql("""
+                        SELECT DISTINCT L.CHART_ID
+                          FROM CHART_ENTRY E
+                          JOIN CHART_LIST L ON L.ID = E.CHART_LIST_ID
+                         WHERE E.SEARCH_BASIS_ID = :basisId
+                           AND L.ID IN (SELECT DISTINCT ON (CHART_ID) ID FROM CHART_LIST
+                                         WHERE CHART_ID IS NOT NULL
+                                         ORDER BY CHART_ID, CHART_DATE DESC, ID DESC)
+                         ORDER BY L.CHART_ID
+                        """)
+                .param("basisId", basisId).query(Long.class).list();
+    }
+
     public Optional<Target> targetById(long targetId) {
         return jdbc.sql(TARGET_SELECT + " WHERE P.ID = :id").param("id", targetId).query(this::mapTarget).optional();
     }

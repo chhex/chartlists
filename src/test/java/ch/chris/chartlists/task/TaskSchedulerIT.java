@@ -43,10 +43,10 @@ class TaskSchedulerIT extends AbstractIntegrationTest {
         scheduler.setEnabled("SCRAPE_WEEKLY", true);
         assertThat(scheduler.isRegistered("SCRAPE_WEEKLY")).isTrue();
         assertThat(scheduler.nextRun(tasks.findByCode("SCRAPE_WEEKLY").orElseThrow()))
-                .hasValueSatisfying(next -> {
-                    assertThat(next.getHour()).isEqualTo(9);
-                    assertThat(next.getMinute()).isEqualTo(15);
-                });
+                .hasValueSatisfying(next -> assertThat(
+                        (next.getHour() == 9 && next.getMinute() == 15)
+                                || (next.getDayOfWeek() == java.time.DayOfWeek.FRIDAY && next.getMinute() == 5))
+                        .as("daily 09:15 or Friday afternoon :05, was %s", next).isTrue());
     }
 
 }
