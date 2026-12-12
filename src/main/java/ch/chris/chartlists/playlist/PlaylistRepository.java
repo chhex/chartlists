@@ -21,7 +21,8 @@ public class PlaylistRepository {
     public record Target(long id, long chartId, String chartCode, String chartName, String chartUrl,
                          String periodicity, long serviceId, String externalId, boolean isPublic, boolean enabled,
                          Long lastChartListId, String lastTrackIds, Integer trackCount,
-                         OffsetDateTime lastWrittenAt, String playlistUrlTemplate) {
+                         OffsetDateTime lastWrittenAt, String playlistUrlTemplate,
+                         Long accountId, String accountName) {
 
         public String lastWrittenDisplay() {
             return lastWrittenAt == null ? "–" : DISPLAY.format(lastWrittenAt.atZoneSameInstant(ZURICH));
@@ -40,10 +41,12 @@ public class PlaylistRepository {
     private static final String TARGET_SELECT = """
             SELECT P.ID, P.CHART_ID, C.CODE AS CHART_CODE, C.NAME AS CHART_NAME, C.URL AS CHART_URL, C.PERIODICITY,
                    P.MUSIC_SERVICE_ID, P.EXTERNAL_ID, P.IS_PUBLIC, P.ENABLED, P.LAST_CHART_LIST_ID,
-                   P.LAST_TRACK_IDS, P.TRACK_COUNT, P.LAST_WRITTEN_AT, S.PLAYLIST_URL_TEMPLATE
+                   P.LAST_TRACK_IDS, P.TRACK_COUNT, P.LAST_WRITTEN_AT, S.PLAYLIST_URL_TEMPLATE,
+                   P.SPOTIFY_ACCOUNT_ID, COALESCE(A.display_name, A.spotify_user_id) AS ACCOUNT_NAME
               FROM CHART_PLAYLIST P
               JOIN CHART C ON C.ID = P.CHART_ID
               JOIN MUSIC_SERVICE S ON S.ID = P.MUSIC_SERVICE_ID
+              LEFT JOIN spotify_account A ON A.id = P.SPOTIFY_ACCOUNT_ID
             """;
 
     private final JdbcClient jdbc;
@@ -74,7 +77,12 @@ public class PlaylistRepository {
                 rs.getString("EXTERNAL_ID"), rs.getBoolean("IS_PUBLIC"), rs.getBoolean("ENABLED"),
                 rs.getObject("LAST_CHART_LIST_ID", Long.class), rs.getString("LAST_TRACK_IDS"),
                 rs.getObject("TRACK_COUNT", Integer.class), rs.getObject("LAST_WRITTEN_AT", OffsetDateTime.class),
-                rs.getString("PLAYLIST_URL_TEMPLATE"));
+                rs.getString("PLAYLIST_URL_TEMPLATE"),
+                rs.getObject("SPOTIFY_ACCOUNT_ID", Long.class), rs.getString("ACCOUNT_NAME"));
+    }
+
+    public Optional<Target> targetById(long targetId) {
+        return jdbc.sql(TARGET_SELECT + " WHERE P.ID = :id").param("id", targetId).query(this::mapTarget).optional();
     }
 
     public Optional<CurrentList> currentList(long chartId) {
@@ -112,9 +120,29 @@ public class PlaylistRepository {
         return List.copyOf(new LinkedHashSet<>(ids));
     }
 
-    public void setExternalId(long targetId, String externalId) {
-        jdbc.sql("UPDATE CHART_PLAYLIST SET EXTERNAL_ID = :externalId WHERE ID = :id")
+    /** After creating a playlist: remember its ID and the account that owns it. */
+    public void setExternalId(long targetId, String externalId, long accountId) {
+        jdbc.sql("UPDATE CHART_PLAYLIST SET EXTERNAL_ID = :externalId, SPOTIFY_ACCOUNT_ID = :accountId WHERE ID = :id")
                 .param("externalId", externalId)
+                .param("accountId", accountId)
+                .param("id", targetId)
+                .update();
+    }
+
+    /**
+     * New owner and playlist (null = create on next write). Forgets what was written, so the next run
+     * writes in any case.
+     */
+    public void assign(long targetId, long accountId, String externalIdOrNull) {
+        jdbc.sql("""
+                        UPDATE CHART_PLAYLIST
+                           SET SPOTIFY_ACCOUNT_ID = :accountId, EXTERNAL_ID = :externalId,
+                               LAST_CHART_LIST_ID = NULL, LAST_TRACK_IDS = NULL, TRACK_COUNT = NULL,
+                               LAST_WRITTEN_AT = NULL
+                         WHERE ID = :id
+                        """)
+                .param("accountId", accountId)
+                .param("externalId", externalIdOrNull)
                 .param("id", targetId)
                 .update();
     }

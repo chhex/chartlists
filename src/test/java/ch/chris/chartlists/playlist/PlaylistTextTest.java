@@ -12,7 +12,7 @@ class PlaylistTextTest {
 
     private static Target target(String url) {
         return new Target(1, 1, "BGT_WEEKLY", "Bluegrass Today Weekly", url, "WEEKLY", 1, null, true, true,
-                null, null, null, null, null);
+                null, null, null, null, null, null, null);
     }
 
     private static final CurrentList LIST =

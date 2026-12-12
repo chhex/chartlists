@@ -4,15 +4,21 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-/** Das verbundene Spotify-Konto. Tokens werden nie im UI angezeigt. */
+/**
+ * A connected Spotify account. Tokens are decrypted here and never shown in the UI.
+ * The default account is used for matching and for playlists that have no owner yet.
+ */
 public record SpotifyAccount(
+        long id,
         String spotifyUserId,
         String displayName,
         String scopes,
         String refreshToken,
         String accessToken,
         OffsetDateTime accessExpiresAt,
-        OffsetDateTime connectedAt) {
+        OffsetDateTime connectedAt,
+        boolean isDefault,
+        String note) {
 
     /** Spotify laesst Refresh-Tokens 6 Monate nach der Autorisierung ablaufen. */
     public static final int REFRESH_TOKEN_MONTHS = 6;
@@ -50,6 +56,12 @@ public record SpotifyAccount(
 
     public String displayNameOrId() {
         return displayName != null && !displayName.isBlank() ? displayName : spotifyUserId;
+    }
+
+    /** "Chris" or "Elena (Elena R&B)" when the note adds something. */
+    public String label() {
+        String name = displayNameOrId();
+        return note == null || note.isBlank() || note.equalsIgnoreCase(name) ? name : name + " (" + note + ")";
     }
 
 }

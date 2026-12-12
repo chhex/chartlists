@@ -30,4 +30,23 @@ class SpotifyLinksTest {
     void rejectsEverythingElse(String input) {
         assertThat(SpotifyLinks.trackId(input)).isEmpty();
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "https://open.spotify.com/playlist/4uLU6hMCjMI75M1A2tKUQC?si=abc",
+            "https://open.spotify.com/intl-de/playlist/4uLU6hMCjMI75M1A2tKUQC",
+            "spotify:playlist:4uLU6hMCjMI75M1A2tKUQC",
+            "4uLU6hMCjMI75M1A2tKUQC"})
+    void recognizesPlaylistLinks(String input) {
+        assertThat(SpotifyLinks.playlistId(input)).contains(ID);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+            "https://evil.example/playlist/4uLU6hMCjMI75M1A2tKUQC",
+            "spotify:playlist:short"})
+    void rejectsNonPlaylistLinks(String input) {
+        assertThat(SpotifyLinks.playlistId(input)).isEmpty();
+    }
 }

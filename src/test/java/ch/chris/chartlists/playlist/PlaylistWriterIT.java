@@ -7,6 +7,8 @@ import ch.chris.chartlists.match.MatchService;
 import ch.chris.chartlists.spotify.SpotifyAccountRepository;
 import ch.chris.chartlists.spotify.SpotifyApi;
 import ch.chris.chartlists.spotify.SpotifyApi.CreatedPlaylist;
+import ch.chris.chartlists.spotify.SpotifyApi.Owner;
+import ch.chris.chartlists.spotify.SpotifyApi.PlaylistInfo;
 import ch.chris.chartlists.spotify.SpotifyApi.SpotifyApiException;
 import ch.chris.chartlists.spotify.SpotifyApi.Track;
 import ch.chris.chartlists.task.TaskRunner;
@@ -57,6 +59,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
     @Autowired MatchService matchService;
     @Autowired ChartListRepository lists;
     @Autowired SpotifyAccountRepository accounts;
+    long chrisId;
     @Autowired TaskRunner taskRunner;
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
@@ -84,9 +87,10 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM SEARCH_BASIS");
         jdbc.update("""
                 UPDATE CHART_PLAYLIST SET EXTERNAL_ID = NULL, LAST_CHART_LIST_ID = NULL, LAST_TRACK_IDS = NULL,
-                       TRACK_COUNT = NULL, LAST_WRITTEN_AT = NULL, ENABLED = true,
+                       TRACK_COUNT = NULL, LAST_WRITTEN_AT = NULL, ENABLED = true, SPOTIFY_ACCOUNT_ID = NULL,
                        IS_PUBLIC = (CHART_ID IN (SELECT ID FROM CHART WHERE CODE LIKE 'BGT%'))""");  // wie nach den Migrationen
-        accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
+        accounts.deleteAll();   // shared DB: other ITs may leave further accounts behind
+        chrisId = accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
 
         weeklyId = weekly(LocalDate.of(2026, 11, 27),
                 entry(1, "Authentic Unlimited", "City Of Angels"),
@@ -244,5 +248,137 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         mvc.perform(get("/"))
                 .andExpect(content().string(containsString("2 Songs ↗")))
                 .andExpect(content().string(containsString("https://open.spotify.com/playlist/pl1")));
+    }
+
+    // --- several accounts ---------------------------------------------------------------------------------
+
+    @Autowired PlaylistOwnership ownership;
+
+    private static final String ADOPTED = "37i9dQZF1DXcBWIGoYBM5M";
+
+    private long elena() {
+        long id = accounts.save("elena1", "Elena", SpotifyApi.SCOPES, "ref2", "acc2", OffsetDateTime.now().plusHours(1),
+                "Elena R&B");
+        when(api.createPlaylist(eq("acc2"), anyString(), anyString(), anyBoolean())).thenAnswer(inv ->
+                new CreatedPlaylist("plE", inv.getArgument(1), Map.of()));
+        return id;
+    }
+
+    private long targetId(String chartCode) {
+        return jdbc.queryForObject("""
+                SELECT P.ID FROM CHART_PLAYLIST P JOIN CHART C ON C.ID = P.CHART_ID WHERE C.CODE = ?""",
+                Long.class, chartCode);
+    }
+
+    private Long owner(String chartCode) {
+        return jdbc.queryForObject("""
+                SELECT P.SPOTIFY_ACCOUNT_ID FROM CHART_PLAYLIST P JOIN CHART C ON C.ID = P.CHART_ID WHERE C.CODE = ?""",
+                Long.class, chartCode);
+    }
+
+    @Test
+    void createdPlaylistBelongsToDefaultAccount() {
+        elena();   // second account, not default
+        writer.writeAll();
+
+        assertThat(owner("BGT_WEEKLY")).isEqualTo(chrisId);
+        verify(api, never()).createPlaylist(eq("acc2"), anyString(), anyString(), anyBoolean());
+    }
+
+    @Test
+    void playlistOfAnotherAccountIsWrittenWithThatAccountsToken() {
+        long elenaId = elena();
+        jdbc.update("UPDATE CHART_PLAYLIST SET SPOTIFY_ACCOUNT_ID = ?, EXTERNAL_ID = 'plE' WHERE ID = ?",
+                elenaId, targetId("BGT_WEEKLY"));
+
+        writer.writeAll();
+
+        verify(api).updatePlaylistDetails(eq("acc2"), eq("plE"), anyString(), anyString());
+        verify(api).replacePlaylistItems("acc2", "plE", List.of("t1", "t3"));
+        verify(api, never()).replacePlaylistItems(eq("acc"), eq("plE"), anyList());
+    }
+
+    @Test
+    void reassignCreatesNewPlaylistInNewAccountAndRemovesOldOne() {
+        writer.writeAll();                                   // pl1 bei Chris
+        long elenaId = elena();
+
+        PlaylistOwnership.Result r = ownership.reassign(targetId("BGT_WEEKLY"), elenaId, true);
+
+        assertThat(r.ok()).isTrue();
+        assertThat(r.message()).contains("neu bei Elena").contains("alte Playlist bei Chris entfernt")
+                .contains("neu angelegt, 2 von 3 Songs");
+        verify(api).removePlaylistFromLibrary("acc", "pl1");
+        verify(api).replacePlaylistItems("acc2", "plE", List.of("t1", "t3"));
+        assertThat(externalId("BGT_WEEKLY")).isEqualTo("plE");
+        assertThat(owner("BGT_WEEKLY")).isEqualTo(elenaId);
+    }
+
+    @Test
+    void reassignWithoutRemovingKeepsOldPlaylist() {
+        writer.writeAll();
+        long elenaId = elena();
+
+        ownership.reassign(targetId("BGT_WEEKLY"), elenaId, false);
+
+        verify(api, never()).removePlaylistFromLibrary(anyString(), anyString());
+        assertThat(externalId("BGT_WEEKLY")).isEqualTo("plE");
+    }
+
+    @Test
+    void adoptRefusesPlaylistOfSomeoneElse() {
+        long elenaId = elena();
+        when(api.playlist("acc2", ADOPTED)).thenReturn(new PlaylistInfo(ADOPTED, "Fremde Liste",
+                new Owner("someone", "Someone")));
+
+        PlaylistOwnership.Result r = ownership.adopt(targetId("BGT_WEEKLY"),
+                "https://open.spotify.com/playlist/" + ADOPTED + "?si=x", elenaId, false);
+
+        assertThat(r.ok()).isFalse();
+        assertThat(r.message()).contains("gehört someone");
+        assertThat(externalId("BGT_WEEKLY")).isNull();
+        verify(api, never()).replacePlaylistItems(anyString(), anyString(), anyList());
+    }
+
+    @Test
+    void adoptTakesOverExistingPlaylistAndWritesIt() {
+        long elenaId = elena();
+        when(api.playlist("acc2", ADOPTED)).thenReturn(new PlaylistInfo(ADOPTED, "BGT Monthly",
+                new Owner("elena1", "Elena")));
+
+        PlaylistOwnership.Result r = ownership.adopt(targetId("BGT_WEEKLY"),
+                "https://open.spotify.com/playlist/" + ADOPTED, elenaId, false);
+
+        assertThat(r.ok()).isTrue();
+        assertThat(r.message()).contains("übernimmt „BGT Monthly“");
+        verify(api).replacePlaylistItems("acc2", ADOPTED, List.of("t1", "t3"));
+        verify(api, never()).createPlaylist(anyString(), anyString(), anyString(), anyBoolean());
+        assertThat(externalId("BGT_WEEKLY")).isEqualTo(ADOPTED);
+        assertThat(owner("BGT_WEEKLY")).isEqualTo(elenaId);
+    }
+
+    @Test
+    void adoptRejectsNonPlaylistLink() {
+        long elenaId = elena();
+        PlaylistOwnership.Result r = ownership.adopt(targetId("BGT_WEEKLY"),
+                "https://open.spotify.com/track/" + ADOPTED, elenaId, false);
+        assertThat(r.ok()).isFalse();
+    }
+
+    @Test
+    void playlistsPageShowsOwners() throws Exception {
+        writer.writeAll();
+        mvc.perform(get("/spotify/playlists"))
+                .andExpect(content().string(containsString("Bluegrass Today Weekly")))
+                .andExpect(content().string(containsString("Umhängen")))
+                .andExpect(content().string(containsString("https://open.spotify.com/playlist/pl1")));
+    }
+
+    @Test
+    void disconnectIsRefusedWhileAccountOwnsPlaylists() throws Exception {
+        writer.writeAll();
+        mvc.perform(post("/spotify/accounts/{id}/disconnect", chrisId))
+                .andExpect(flash().attribute("error", containsString("besitzt noch")));
+        assertThat(accounts.findById(chrisId)).isPresent();
     }
 }

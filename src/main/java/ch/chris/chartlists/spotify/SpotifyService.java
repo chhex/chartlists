@@ -12,11 +12,12 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 
 /**
- * Logik rund um das verbundene Konto: Verbinden (OAuth Authorization Code Flow),
- * gueltigen Access-Token liefern (bei Bedarf per Refresh-Token erneuern), Trennen.
+ * Connected accounts: connect (OAuth authorization code flow), provide a valid access token per account
+ * (refresh when needed), default account, disconnect.
  */
 @Service
 public class SpotifyService {
@@ -29,11 +30,14 @@ public class SpotifyService {
     private final SpotifyProperties props;
     private final SpotifyApi api;
     private final SpotifyAccountRepository accounts;
+    private final TokenCipher cipher;
 
-    public SpotifyService(SpotifyProperties props, SpotifyApi api, SpotifyAccountRepository accounts) {
+    public SpotifyService(SpotifyProperties props, SpotifyApi api, SpotifyAccountRepository accounts,
+                          TokenCipher cipher) {
         this.props = props;
         this.api = api;
         this.accounts = accounts;
+        this.cipher = cipher;
     }
 
     public boolean configured() {
@@ -44,11 +48,35 @@ public class SpotifyService {
         return props.redirectUri();
     }
 
-    public Optional<SpotifyAccount> account() {
-        return accounts.find();
+    /** Public base URL of the app, derived from the redirect URI (…/spotify/callback). */
+    public String baseUrl() {
+        String r = props.redirectUri() == null ? "" : props.redirectUri();
+        return r.replaceFirst("/spotify/callback/?$", "");
     }
 
-    /** Zufaelliger state-Wert gegen CSRF; wird in der Session gemerkt und im Callback verglichen. */
+    /** Tokens encrypted at rest? (key set and no plaintext left) */
+    public boolean tokensEncrypted() {
+        return cipher.enabled() && !accounts.anyPlaintextTokens();
+    }
+
+    public boolean encryptionKeySet() {
+        return cipher.enabled();
+    }
+
+    /** The default account (matching, new playlists). */
+    public Optional<SpotifyAccount> account() {
+        return accounts.findDefault();
+    }
+
+    public Optional<SpotifyAccount> account(long id) {
+        return accounts.findById(id);
+    }
+
+    public List<SpotifyAccount> accounts() {
+        return accounts.findAll();
+    }
+
+    /** Random value: OAuth state (CSRF) and invitation tokens. */
     public static String newState() {
         byte[] bytes = new byte[24];
         RANDOM.nextBytes(bytes);
@@ -60,44 +88,81 @@ public class SpotifyService {
         return api.authorizeUrl(state);
     }
 
-    /** Callback: Code gegen Tokens tauschen, Profil laden, Konto speichern. */
+    /** Callback: exchange code for tokens, load profile, store account. */
     public SpotifyAccount connect(String code) {
+        return connect(code, null);
+    }
+
+    /** Same, with a note (from an invitation). Reconnecting an existing Spotify user updates that account. */
+    public SpotifyAccount connect(String code, String note) {
         requireConfigured();
         TokenResponse t = api.exchangeCode(code);
         if (t.refreshToken() == null) {
             throw new IllegalStateException("Spotify hat keinen Refresh-Token geliefert");
         }
         Me me = api.me(t.accessToken());
-        accounts.save(me.id(), me.displayName(), t.scope(), t.refreshToken(), t.accessToken(), expiresAt(t));
-        log.info("Spotify verbunden: {} ({})", me.displayName(), me.id());
-        return accounts.find().orElseThrow();
+        long id = accounts.save(me.id(), me.displayName(), t.scope(), t.refreshToken(), t.accessToken(),
+                expiresAt(t), note);
+        log.info("Spotify connected: {} ({}), account {}", me.displayName(), me.id(), id);
+        return accounts.findById(id).orElseThrow();
     }
 
-    /** Gueltiger Access-Token; erneuert ihn bei Bedarf. Fuer Scheduler und UI gleichermassen. */
+    /** Valid access token of the default account. */
     public String accessToken() {
-        SpotifyAccount account = accounts.find()
+        SpotifyAccount account = accounts.findDefault()
                 .orElseThrow(() -> new IllegalStateException("Kein Spotify-Konto verbunden"));
+        return accessToken(account);
+    }
+
+    /** Valid access token of a specific account; refreshed when needed. For scheduler and UI alike. */
+    public String accessToken(long accountId) {
+        SpotifyAccount account = accounts.findById(accountId)
+                .orElseThrow(() -> new IllegalStateException("Spotify-Konto " + accountId + " gibt es nicht (mehr)"));
+        return accessToken(account);
+    }
+
+    private String accessToken(SpotifyAccount account) {
         if (account.accessTokenValid()) {
             return account.accessToken();
         }
         requireConfigured();
         TokenResponse t = api.refresh(account.refreshToken());
-        accounts.updateTokens(t.accessToken(), expiresAt(t), t.refreshToken());
-        log.info("Spotify Access-Token erneuert (gueltig bis {})", expiresAt(t));
+        accounts.updateTokens(account.id(), t.accessToken(), expiresAt(t), t.refreshToken());
+        log.info("Spotify access token of {} refreshed (valid until {})", account.displayNameOrId(), expiresAt(t));
         return t.accessToken();
     }
 
-    /** Leere private Playlist als Beweis, dass der ganze Weg bis zur API funktioniert. */
-    public CreatedPlaylist createTestPlaylist() {
-        String token = accessToken();
+    /** Empty private playlist as proof that the whole way to the API works for this account. */
+    public CreatedPlaylist createTestPlaylist(long accountId) {
+        String token = accessToken(accountId);
         String name = "chartlists Test " + STAMP.format(OffsetDateTime.now());
         return api.createPlaylist(token, name,
-                "Testplaylist von playlists.comprarli.com – kann gelöscht werden", false);
+                "Testplaylist von chartlists – kann gelöscht werden", false);
     }
 
-    public void disconnect() {
-        accounts.delete();
-        log.info("Spotify-Konto getrennt");
+    public void setDefault(long accountId) {
+        accounts.findById(accountId).orElseThrow(() -> new IllegalStateException("Konto gibt es nicht (mehr)"));
+        accounts.setDefault(accountId);
+    }
+
+    /**
+     * Disconnect = delete tokens. Refused while the account owns playlists (they would become unwritable)
+     * and for the default account while others exist (matching needs one).
+     */
+    public SpotifyAccount disconnect(long accountId) {
+        SpotifyAccount a = accounts.findById(accountId)
+                .orElseThrow(() -> new IllegalStateException("Konto gibt es nicht (mehr)"));
+        int owned = accounts.playlistCount(accountId);
+        if (owned > 0) {
+            throw new IllegalStateException(a.displayNameOrId() + " besitzt noch " + owned
+                    + " Playlist(s) – zuerst einem anderen Konto zuweisen.");
+        }
+        if (a.isDefault() && accounts.findAll().size() > 1) {
+            throw new IllegalStateException("Das Standardkonto kann erst getrennt werden, wenn ein anderes Konto Standard ist.");
+        }
+        accounts.delete(accountId);
+        log.info("Spotify account {} disconnected", a.displayNameOrId());
+        return a;
     }
 
     private static OffsetDateTime expiresAt(TokenResponse t) {

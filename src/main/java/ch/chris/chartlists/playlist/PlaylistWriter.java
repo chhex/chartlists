@@ -13,7 +13,9 @@ import org.springframework.stereotype.Service;
 import java.net.URI;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 
 /**
@@ -67,14 +69,18 @@ public class PlaylistWriter {
         this.spotify = spotify;
     }
 
-    /** Alle Charts (Task). Fehler einer Chart halten die anderen nicht auf. */
+    /**
+     * All charts (task). Each playlist is written with the token of the account that owns it; playlists
+     * without an owner yet are created in the default account. Errors of one chart or account do not stop
+     * the others.
+     */
     public Summary writeAll() {
         long serviceId = matchService.spotifyServiceId();
-        String token = spotify.accessToken();
+        Tokens tokens = new Tokens();
         List<ChartResult> results = new ArrayList<>();
         for (Target t : repo.targets(serviceId)) {
             results.add(t.enabled()
-                    ? write(t, token, false)
+                    ? write(t, tokens, false)
                     : new ChartResult(t.chartName(), Outcome.DISABLED, 0, 0, null));
         }
         Summary s = new Summary(results);
@@ -82,15 +88,36 @@ public class PlaylistWriter {
         return s;
     }
 
-    /** Eine Chart, auch wenn sich nichts geaendert hat (Knopf in der Listen-Ansicht). */
+    /** One chart, even if nothing changed (button in the list view, after reassigning or adopting). */
     public ChartResult writeChart(long chartId) {
         long serviceId = matchService.spotifyServiceId();
         Target t = repo.target(chartId, serviceId)
                 .orElseThrow(() -> new IllegalStateException("Für diese Chart ist keine Playlist eingerichtet"));
-        return write(t, spotify.accessToken(), true);
+        return write(t, new Tokens(), true);
     }
 
-    private ChartResult write(Target t, String token, boolean force) {
+    /** Access tokens per account for one run (refresh at most once per account). */
+    private final class Tokens {
+        private final Map<Long, String> byAccount = new HashMap<>();
+        private Long defaultId;
+
+        long owner(Target t) {
+            if (t.accountId() != null) {
+                return t.accountId();
+            }
+            if (defaultId == null) {
+                defaultId = spotify.account()
+                        .orElseThrow(() -> new IllegalStateException("Kein Spotify-Konto verbunden")).id();
+            }
+            return defaultId;
+        }
+
+        String token(long accountId) {
+            return byAccount.computeIfAbsent(accountId, id -> spotify.accessToken(id));
+        }
+    }
+
+    private ChartResult write(Target t, Tokens tokens, boolean force) {
         CurrentList list = repo.currentList(t.chartId()).orElse(null);
         if (list == null) {
             return new ChartResult(t.chartName(), Outcome.NO_LIST, 0, 0, null);
@@ -105,6 +132,15 @@ public class PlaylistWriter {
 
         String name = name(t.chartName(), t.periodicity(), list);
         String description = description(t, list, trackIds.size());
+        long accountId;
+        String token;
+        try {
+            accountId = tokens.owner(t);
+            token = tokens.token(accountId);
+        } catch (RuntimeException e) {
+            log.warn("Playlist {}: no usable Spotify account", t.chartName(), e);
+            return new ChartResult(t.chartName(), Outcome.FAILED, 0, list.entryCount(), e.getMessage());
+        }
         try {
             boolean created = false;
             String playlistId = t.externalId();
@@ -122,7 +158,7 @@ public class PlaylistWriter {
             }
             if (playlistId == null) {
                 playlistId = api.createPlaylist(token, name, description, t.isPublic()).id();
-                repo.setExternalId(t.id(), playlistId);
+                repo.setExternalId(t.id(), playlistId, accountId);
                 api.replacePlaylistItems(token, playlistId, trackIds);
                 created = true;
             }

@@ -31,7 +31,7 @@ class HomePageIT extends AbstractIntegrationTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("DB ok")))
-                .andExpect(content().string(containsString("13 – bluegrass unlimited")))
+                .andExpect(content().string(containsString("15 – rmr rnb")))
                 .andExpect(content().string(containsString("Bluegrass Today Weekly")))
                 .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
                 .andExpect(content().string(containsString("Bluegrass Today Gospel")))
@@ -66,12 +66,13 @@ class HomePageIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("RMR Bluegrass")))
                 .andExpect(content().string(containsString("RMR Blues")))
                 .andExpect(content().string(containsString("RMR Acoustic Blues")))
+                .andExpect(content().string(containsString("RMR R&amp;B")))
                 .andExpect(content().string(containsString("href=\"https://www.rootsmusicreport.com\"")));
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM CHART_PLAYLIST P JOIN CHART C ON C.ID = P.CHART_ID
-                 WHERE C.CODE LIKE 'RMR%' AND NOT P.IS_PUBLIC""", Integer.class)).isEqualTo(7);
+                 WHERE C.CODE LIKE 'RMR%' AND NOT P.IS_PUBLIC""", Integer.class)).isEqualTo(8);
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
-                "SELECT count(*) FROM SCHEDULED_TASK WHERE CODE LIKE 'SCRAPE_RMR%' AND ENABLED", Integer.class)).isEqualTo(7);
+                "SELECT count(*) FROM SCHEDULED_TASK WHERE CODE LIKE 'SCRAPE_RMR%' AND ENABLED", Integer.class)).isEqualTo(8);
     }
 
     @Test
