@@ -68,4 +68,15 @@ class MonitorLatinoChartParserTest {
                 .isInstanceOf(ChartParseException.class)
                 .hasMessageContaining("var result");
     }
+
+    @Test
+    void bachataHasNoTiesAndSameStructure() {
+        ParsedChart bachata = new MonitorLatinoChartParser().parse(Fixtures.load(Fixtures.ML_BACHATA_RD));
+        assertThat(bachata.chartDate()).isEqualTo(LocalDate.of(2026, 11, 30));
+        assertThat(bachata.entries()).hasSize(100).noneMatch(ParsedEntry::tie);
+        ParsedEntry second = bachata.entries().get(1);
+        assertThat(second.artist()).isEqualTo("Romeo Santos ft Prince Royce");
+        assertThat(second.songTitle()).isEqualTo("Lokita Por Mi");
+        assertThat(second.extra()).containsEntry("searchArtist", "Romeo Santos");
+    }
 }
