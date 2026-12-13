@@ -19,6 +19,12 @@ public final class Fixtures {
     /** Gekuerzte Bluegrass-Unlimited-Seite (November 2026): 9 Sonderfaelle + 2 Zeilen der Vormonat-Liste. */
     public static final String BU_TOP30 = "/fixtures/bu-top30-2026-11.html";
 
+    /** Bluegrass Today Monthly, posted 1.12.2026 (November airplay): full table, 31 rows incl. tie, D, R. */
+    public static final String BGT_MONTHLY = "/fixtures/bgt-monthly-2026-12-01.html";
+
+    /** Monitor Latino Salsa RD, annual 2026 up to 30.11.: data script only, 106 entries (ties at 74, 80, …). */
+    public static final String ML_SALSA_RD = "/fixtures/ml-salsa-rd-2026.html";
+
     private Fixtures() {
     }
 

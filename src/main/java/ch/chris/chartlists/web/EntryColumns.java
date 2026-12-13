@@ -29,7 +29,8 @@ public record EntryColumns(
     public static EntryColumns of(List<ChartEntry> entries, String periodicity) {
         boolean monthly = "MONTHLY".equals(periodicity);
         boolean weekly = periodicity == null || "WEEKLY".equals(periodicity);
-        String current = weekly ? "TW" : monthly ? "TM" : "#";
+        boolean yearly = "YEARLY".equals(periodicity);
+        String current = weekly ? "TW" : monthly ? "TM" : yearly ? "Rang" : "#";
         String previous = weekly ? "LW" : monthly ? "LM" : "Vorher";
 
         Set<String> keys = new LinkedHashSet<>();

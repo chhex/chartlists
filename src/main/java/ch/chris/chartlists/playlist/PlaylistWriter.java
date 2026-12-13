@@ -195,8 +195,11 @@ public class PlaylistWriter {
         }
     }
 
-    /** Woechentlich mit Datum ("· 27.11.2026"), monatlich mit Monat ("· November 2026"). */
+    /** Weekly with date ("· 27.11.2026"), monthly with month ("· November 2026"), yearly with year ("· 2026"). */
     static String name(String chartName, String periodicity, CurrentList list) {
+        if ("YEARLY".equals(periodicity)) {
+            return chartName + " · " + list.chartDate().getYear();
+        }
         DateTimeFormatter f = "MONTHLY".equals(periodicity) ? MONTH : DATE;
         return chartName + " · " + f.format(list.chartDate());
     }

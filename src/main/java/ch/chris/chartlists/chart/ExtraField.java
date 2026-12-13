@@ -22,7 +22,10 @@ public enum ExtraField {
     SEARCH_ARTIST("searchArtist", "Suche als", "Artist-Name für die Spotify-Suche", Placement.SPINS, true),
 
     // Bluegrass Unlimited
-    MONTHS_ON_CHART("monthsOnChart", "Monate", "Monate in der Chart", Placement.SPINS, true);
+    MONTHS_ON_CHART("monthsOnChart", "Monate", "Monate in der Chart", Placement.SPINS, true),
+
+    // Monitor Latino
+    IMPRESSIONS("impressions", "Impr.", "Impressionen (Monitor Latino)", Placement.SPINS, false);
 
     /** Spaltengruppe: neben den Rängen (vor Artist/Titel) oder neben den Spins (danach). */
     public enum Placement { RANKS, SPINS }
