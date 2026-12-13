@@ -25,6 +25,9 @@ public final class Fixtures {
     /** Monitor Latino Salsa RD, annual 2026 up to 30.11.: data script only, 106 entries (ties at 74, 80, …). */
     public static final String ML_SALSA_RD = "/fixtures/ml-salsa-rd-2026.html";
 
+    /** Monitor Latino Bachata RD, annual 2026 up to 30.11.: data script only, 100 entries, no ties. */
+    public static final String ML_BACHATA_RD = "/fixtures/ml-bachata-rd-2026.html";
+
     private Fixtures() {
     }
 
