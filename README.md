@@ -15,16 +15,27 @@ Chart website ──(scrape)──► dated list ──(match)──► Spotify 
 
 - **Scrape**: every chart is fetched on a schedule. Each new edition becomes a dated list,
   e.g. "Bluegrass Today Weekly – 27.11.2026". The history stays in the app.
+  *Uses:* [jsoup](https://jsoup.org) to fetch and parse the HTML pages; Jackson (part of Spring Boot) for
+  data embedded as JSON (Monitor Latino); Spring JDBC (`JdbcClient`) and PostgreSQL to store lists and entries,
+  source-specific fields as JSONB.
 - **Match**: each song is searched on Spotify and scored (title, artist, year, live/karaoke versions).
   Sure matches (score ≥ 0.90) are used directly. Everything else goes to a non-blocking **approval queue**,
   where the admin confirms a candidate, pastes a Spotify link, corrects the search term or skips the song
   for this week. A song is decided once and reused in later weeks and in other charts.
   In practice about 95% of the songs match automatically; a few are simply not on Spotify.
+  *Uses:* the [Spotify Web API](https://developer.spotify.com/documentation/web-api) search, called with
+  Spring's `RestClient`; scoring is plain Java (`java.text.Normalizer` for accents, Levenshtein similarity
+  in `MatchScorer`) – no external matching library.
 - **Write**: there is one playlist per chart. Each new edition replaces its content and its name
   ("Bluegrass Today Weekly · 27.11.2026"), so followers always see the current chart.
   Songs still waiting in the queue are left out and added at their chart position once decided.
+  *Uses:* the Spotify Web API playlist endpoints via `RestClient`; OAuth 2.0 authorization code flow
+  implemented directly (no Spring Security); tokens encrypted with the JDK's AES-GCM (`javax.crypto`).
 - **Timing**: a new list of a existing Chart is matched and its playlist written right away. The maintaining of Charts are scheduled recurring Tasks. For example Bluegrass Today charts are checke every hour on Friday afternoons (Zurich time), when they are published, so the playlists are current
   within about an hour.
+  *Uses:* Spring's `TaskScheduler` with cron triggers; the schedules live in the database (table
+  `SCHEDULED_TASK`), so tasks can be enabled, disabled and run on demand from the *Tasks* page without a restart.
+- **UI**: server-side HTML with [Thymeleaf](https://www.thymeleaf.org); texts in `messages.properties`.
 
 ## Sources
 
@@ -64,8 +75,11 @@ Parser notes:
   or an **existing playlist can be adopted** (after checking its owner; its name, description and content are
   then maintained by the app).
 - Tokens are stored encrypted (AES-256-GCM); the key exists only in the server's environment.
-- I am currently using Spotify's Development Mode, which allows up to 5 invited users per app, each added in the Spotify Developer
-  Dashboard under *User Management*. Spotify expires refresh tokens after about 6 months; the app shows
+- I am currently using Spotify's **Development Mode**
+  ([quota modes](https://developer.spotify.com/documentation/web-api/concepts/quota-modes)), which allows up to
+  5 invited users per app, each added in the Spotify Developer Dashboard under *User Management*. The app owner
+  needs Spotify Premium. Extended quota (more users) is only granted to registered businesses with a
+  large user base, so a larger public offering would need a different setup. Spotify expires refresh tokens after about 6 months; the app shows
   when each account needs reconnecting.
 
 ## Schedule
@@ -151,7 +165,19 @@ CHART_ENTRY ──n:1──► SEARCH_BASIS (fixed key, editable search terms)
                        ├──1:n──► CHART_ENTRY_SEARCH (per service) ──1:n──► CHART_ENTRY_SEARCH_RESULT
                        └──1:n──► SEARCH_MATCH (per service: what counts)
 CHART ──1:n──► CHART_PLAYLIST (per service; owner account, last written)
+MUSIC_SERVICE (streaming service: SPOTIFY) ──1:n──► CHART_ENTRY_SEARCH, SEARCH_MATCH, CHART_PLAYLIST
+SPOTIFY_ACCOUNT (connected accounts, encrypted tokens) ◄──n:1── CHART_PLAYLIST.SPOTIFY_ACCOUNT_ID
+SCHEDULED_TASK ──1:n──► TASK_RUN (run log)
 ```
+
+- **Music services**: `MUSIC_SERVICE` lists the streaming services (code, name, track and playlist URL
+  templates, enabled). Everything that depends on a service is stored per service: the searches and their
+  results, the valid match of a song (`SEARCH_MATCH`) and the playlist of a chart (`CHART_PLAYLIST`).
+  The charts, lists and songs themselves are service-independent. **Currently only Spotify is supported**:
+  there is one service row (`SPOTIFY`), the API client is Spotify-specific (`SpotifyApi`), and so are the
+  account table (`SPOTIFY_ACCOUNT`) and the playlist owner column (`CHART_PLAYLIST.SPOTIFY_ACCOUNT_ID`).
+  A second service (e.g. Apple Music) would need its own client, account handling and matcher calls,
+  but no change to charts and lists.
 
 - `CHART_ENTRY`: typed core columns (`CURRENT_RANK`, `TIE`, `PREVIOUS_PERIOD_RANK`, `ARTIST`, `SONG_TITLE`,
   `LABEL`, `SONGWRITERS`, `PERIOD_SPINS`) plus `EXTRA` (JSONB) for source-specific fields. Known keys are
@@ -170,6 +196,21 @@ CHART ──1:n──► CHART_PLAYLIST (per service; owner account, last writte
   Rules: errors never overwrite a match; `AUTO` stays `AUTO` when a later search is only uncertain;
   the matcher never touches `APPROVED` or `MANUAL_LINK`.
 - Naming: tables and columns in upper case with `_` (`ChartList` → `CHART_LIST`).
+
+### Database migrations (Flyway)
+
+[Flyway](https://flywaydb.org) owns the database schema and the reference data:
+
+- Every change is a numbered SQL script in `src/main/resources/db/migration` (`V1__baseline.sql` …
+  `V18__monitor_latino_bachata.sql`). At startup Flyway applies the scripts that are not yet in its history
+  table (`flyway_schema_history`), in order; the app does not start if a migration fails.
+- Not only tables: sites, charts, genres, scheduled tasks and playlist targets are inserted by migrations too,
+  so **adding a chart or a source means adding a migration**. Applied scripts are never edited – a change is
+  always a new script.
+- Migrations run with a separate admin user that owns the schema (`DB_ADMIN_USER`); the app itself runs with a
+  restricted user that may only read and write data (`DB_APP_USER`).
+- The current version is shown on the home page (e.g. "18 – monitor latino bachata"); the CI smoke test after
+  deployment checks it.
 
 ### Matching in detail
 
