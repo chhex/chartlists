@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
  *  2: artist / title / (label) songwriters, as above              3: total spins of the month
  * </pre>
  * "Posted December 1, 2026 – reflects actual airplay logged for previous month": the list date is the
- * first day of the month the airplay belongs to (November 2026), like Bluegrass Unlimited.
+ * first day of the month the airplay belongs to (November 2026).
  */
 @Component
 public class BluegrassTodayChartParser implements ChartParser {

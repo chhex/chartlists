@@ -21,9 +21,6 @@ public enum ExtraField {
     /** Vollerer Artist-Name fuer die Suche (aus dem Link der Quelle), nur wenn der angezeigte gekuerzt ist. */
     SEARCH_ARTIST("searchArtist", "Searched as", "Artist name used for the Spotify search", Placement.SPINS, true),
 
-    // Bluegrass Unlimited
-    MONTHS_ON_CHART("monthsOnChart", "Months", "Months on the chart", Placement.SPINS, true),
-
     // Monitor Latino
     IMPRESSIONS("impressions", "Impr.", "Impressions (Monitor Latino)", Placement.SPINS, false);
 

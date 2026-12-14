@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -31,7 +32,7 @@ class HomePageIT extends AbstractIntegrationTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("DB ok")))
-                .andExpect(content().string(containsString("18 – monitor latino bachata")))
+                .andExpect(content().string(containsString("19 – remove other bluegrass charts")))
                 .andExpect(content().string(containsString("Bluegrass Today Weekly")))
                 .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
                 .andExpect(content().string(containsString("Bluegrass Today Gospel")))
@@ -63,7 +64,6 @@ class HomePageIT extends AbstractIntegrationTest {
     void rootsMusicReportIsSecondProviderWithPrivatePlaylists() throws Exception {
         mvc.perform(get("/"))
                 .andExpect(content().string(containsString("Roots Music Report")))
-                .andExpect(content().string(containsString("RMR Bluegrass")))
                 .andExpect(content().string(containsString("RMR Blues")))
                 .andExpect(content().string(containsString("RMR Acoustic Blues")))
                 .andExpect(content().string(containsString("RMR R&amp;B")))
@@ -73,19 +73,18 @@ class HomePageIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("href=\"https://www.rootsmusicreport.com\"")));
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM CHART_PLAYLIST P JOIN CHART C ON C.ID = P.CHART_ID
-                 WHERE C.CODE LIKE 'RMR%' AND NOT P.IS_PUBLIC""", Integer.class)).isEqualTo(8);
+                 WHERE C.CODE LIKE 'RMR%' AND NOT P.IS_PUBLIC""", Integer.class)).isEqualTo(7);
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
-                "SELECT count(*) FROM SCHEDULED_TASK WHERE CODE LIKE 'SCRAPE_RMR%' AND ENABLED", Integer.class)).isEqualTo(8);
+                "SELECT count(*) FROM SCHEDULED_TASK WHERE CODE LIKE 'SCRAPE_RMR%' AND ENABLED", Integer.class)).isEqualTo(7);
     }
 
     @Test
-    void bluegrassUnlimitedIsThirdProvider() throws Exception {
+    void otherBluegrassChartsAreRemoved() throws Exception {
         mvc.perform(get("/"))
-                .andExpect(content().string(containsString("Bluegrass Unlimited Top 30")))
-                .andExpect(content().string(containsString("href=\"https://www.bluegrassunlimited.com\"")));
-        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("""
-                SELECT P.IS_PUBLIC FROM CHART_PLAYLIST P JOIN CHART C ON C.ID = P.CHART_ID
-                 WHERE C.CODE = 'BU_TOP30'""", Boolean.class)).isFalse();
+                .andExpect(content().string(not(containsString("Bluegrass Unlimited"))))
+                .andExpect(content().string(not(containsString("RMR Bluegrass"))));
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM CHART WHERE CODE IN ('BU_TOP30', 'RMR_BLUEGRASS')", Integer.class)).isZero();
     }
 
     @Test
