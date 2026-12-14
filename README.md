@@ -4,8 +4,9 @@
 Scrapes music charts from websites, stores them as dated lists and keeps them as
 **rolling playlists** on streaming services (Spotify for now).
 
-The Application currently supports just one role of users : the admin and runs behind a Cloudflare Gateway. 
-The admins emails must be registered with Cloudflare. 
+The application currently knows only one user role: the admin. It has **no login of its own** and relies on
+an authenticating proxy in front of it – here Cloudflare Access, where the admins' e-mail addresses are allowed.
+Never expose it to the internet without such a proxy: anyone reaching it could trigger scrapes and change playlists.
 
 ## How it works
 
@@ -31,7 +32,9 @@ Chart website ──(scrape)──► dated list ──(match)──► Spotify 
   Songs still waiting in the queue are left out and added at their chart position once decided.
   *Uses:* the Spotify Web API playlist endpoints via `RestClient`; OAuth 2.0 authorization code flow
   implemented directly (no Spring Security); tokens encrypted with the JDK's AES-GCM (`javax.crypto`).
-- **Timing**: a new list of a existing Chart is matched and its playlist written right away. The maintaining of Charts are scheduled recurring Tasks. For example Bluegrass Today charts are checke every hour on Friday afternoons (Zurich time), when they are published, so the playlists are current
+- **Timing**: charts are fetched by scheduled, recurring tasks. When a scrape finds a new edition, its songs are
+  matched and its playlist is written right away. Bluegrass Today's weekly charts, for example, are checked
+  every hour on Friday afternoons (Zurich time), when they are published, so the playlists are current
   within about an hour.
   *Uses:* Spring's `TaskScheduler` with cron triggers; the schedules live in the database (table
   `SCHEDULED_TASK`), so tasks can be enabled, disabled and run on demand from the *Tasks* page without a restart.
@@ -62,9 +65,9 @@ Parser notes:
 
 ## Spotify accounts and playlists
 
-- Several Spotify accounts can be connected. The **default account** is used for searching and for new
-  playlists. **Restriction: Each playlist belong to exactly one account**; only that account can change it, everyone
-  else follows it in Spotify.
+- Several Spotify accounts can be connected. The **default account** is used for searching and for playlists
+  not yet assigned to an account. **Restriction: each playlist belongs to exactly one account**; only that
+  account can change it, everyone else follows it in Spotify.
 - **Invitations**: the admin creates a one-time link (valid 48 hours). The invited person opens it, sees a
   short explanation, agrees on Spotify's own consent page and is done – no access to the app, and no
   passwords or tokens are ever exchanged. Access can be revoked at any time in Spotify under
@@ -79,8 +82,8 @@ Parser notes:
   ([quota modes](https://developer.spotify.com/documentation/web-api/concepts/quota-modes)), which allows up to
   5 invited users per app, each added in the Spotify Developer Dashboard under *User Management*. The app owner
   needs Spotify Premium. Extended quota (more users) is only granted to registered businesses with a
-  large user base, so a larger public offering would need a different setup. Spotify expires refresh tokens after about 6 months; the app shows
-  when each account needs reconnecting.
+  large user base, so a larger public offering would need a different setup.
+- Spotify expires refresh tokens after about 6 months; the app shows when each account needs reconnecting.
 
 ## Schedule
 
@@ -88,9 +91,10 @@ Page **Tasks**: all scheduled tasks with next and last run, "run now" and enable
 
 | Time (Europe/Zurich) | Task |
 |---|---|
-| daily 09:15, Friday hourly 12:05–23:05 | scrape Bluegrass Today charts |
+| daily 09:15, Friday hourly 12:05–23:05 | scrape Bluegrass Today Weekly, Grassicana, Gospel |
+| daily 09:15 | scrape Bluegrass Today Monthly |
 | daily 09:20–09:25 | scrape the other charts |
-| daily 09:30 | match all open songs (safety net) |
+| daily 09:30 | search songs not searched yet (safety net) |
 | daily 09:45 | write all playlists (safety net) |
 
 A task's cron may hold several Spring cron expressions separated by `|`; the task runs at the earliest.
@@ -108,9 +112,9 @@ Tests with JUnit 5 and Testcontainers. Deployed as Docker containers.
 - A server with Docker (any small Linux box is enough).
 - A Spotify **Premium** account for the app owner and an app in the
   [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) with the redirect URI
-  `https://<your-host>/spotify/callback`.
-- A way to reach the app over HTTPS and to protect it (the example below uses a Cloudflare Tunnel and
-  Cloudflare Access).
+  `https://<your-host>/spotify/callback` (for local development also `http://127.0.0.1:8080/spotify/callback`).
+- A way to reach the app over HTTPS **and an authenticating proxy in front of it** (the example below uses a
+  Cloudflare Tunnel and Cloudflare Access).
 
 ### Configuration
 
@@ -122,7 +126,8 @@ Copy `.env.example` to `.env` and set:
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | from the Spotify Developer Dashboard |
 | `SPOTIFY_REDIRECT_URI` | `https://<your-host>/spotify/callback` |
 | `SPOTIFY_TOKEN_KEY` | encryption key for tokens: `openssl rand -base64 32` – keep it, never change it |
-| `SCHEDULER_ENABLED` | `true` on the server, off locally |
+| `SCHEDULER_ENABLED` | run tasks automatically: off by default, `true` in `docker-compose.nuc.yml` |
+| `ALLOW_DELETE` | show "delete list" (development aid, default `true`) |
 
 Never commit the `.env`.
 
@@ -252,7 +257,7 @@ The version is shown on the home page.
 - **More sources** – each one checked first: publicly accessible, scraping allowed, how well the genre
   matches on Spotify.
 - **Bilingual UI** (English/German).
-- **Public read-only view** with login only for actions
-- Multiple users and roles if any real interest and feasible (costs etc.) 
+- **Public read-only view** with login only for actions.
+- **Multiple users and roles**, if there is real interest and it is feasible (costs etc.).
 - **Apple Music** – to be investigated (playlist editing via the API is limited).
 - **MusicBrainz/ISRC** as an objective song identity.
