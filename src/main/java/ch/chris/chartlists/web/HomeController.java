@@ -70,7 +70,7 @@ public class HomeController {
         Flyway fw = flyway.getIfAvailable();
         MigrationInfo current = fw != null ? fw.info().current() : null;
         model.addAttribute("flywayVersion",
-                current != null ? current.getVersion() + " – " + current.getDescription() : "keine");
+                current != null ? current.getVersion() + " – " + current.getDescription() : "none");
     }
 
 }

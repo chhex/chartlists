@@ -55,7 +55,7 @@ class HomePageIT extends AbstractIntegrationTest {
         mvc.perform(get("/sites/{id}", siteId))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
-                .andExpect(content().string(containsString("Alle Listen")))
+                .andExpect(content().string(containsString("All lists")))
                 .andExpect(content().string(containsString("class=\"active\"")));
     }
 

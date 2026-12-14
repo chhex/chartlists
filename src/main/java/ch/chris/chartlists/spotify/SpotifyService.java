@@ -98,7 +98,7 @@ public class SpotifyService {
         requireConfigured();
         TokenResponse t = api.exchangeCode(code);
         if (t.refreshToken() == null) {
-            throw new IllegalStateException("Spotify hat keinen Refresh-Token geliefert");
+            throw new IllegalStateException("Spotify did not return a refresh token");
         }
         Me me = api.me(t.accessToken());
         long id = accounts.save(me.id(), me.displayName(), t.scope(), t.refreshToken(), t.accessToken(),
@@ -110,14 +110,14 @@ public class SpotifyService {
     /** Valid access token of the default account. */
     public String accessToken() {
         SpotifyAccount account = accounts.findDefault()
-                .orElseThrow(() -> new IllegalStateException("Kein Spotify-Konto verbunden"));
+                .orElseThrow(() -> new IllegalStateException("No Spotify account connected"));
         return accessToken(account);
     }
 
     /** Valid access token of a specific account; refreshed when needed. For scheduler and UI alike. */
     public String accessToken(long accountId) {
         SpotifyAccount account = accounts.findById(accountId)
-                .orElseThrow(() -> new IllegalStateException("Spotify-Konto " + accountId + " gibt es nicht (mehr)"));
+                .orElseThrow(() -> new IllegalStateException("Spotify account " + accountId + " does not exist (any more)"));
         return accessToken(account);
     }
 
@@ -137,11 +137,11 @@ public class SpotifyService {
         String token = accessToken(accountId);
         String name = "chartlists Test " + STAMP.format(OffsetDateTime.now());
         return api.createPlaylist(token, name,
-                "Testplaylist von chartlists – kann gelöscht werden", false);
+                "Test playlist from chartlists – can be deleted", false);
     }
 
     public void setDefault(long accountId) {
-        accounts.findById(accountId).orElseThrow(() -> new IllegalStateException("Konto gibt es nicht (mehr)"));
+        accounts.findById(accountId).orElseThrow(() -> new IllegalStateException("Account does not exist (any more)"));
         accounts.setDefault(accountId);
     }
 
@@ -151,14 +151,14 @@ public class SpotifyService {
      */
     public SpotifyAccount disconnect(long accountId) {
         SpotifyAccount a = accounts.findById(accountId)
-                .orElseThrow(() -> new IllegalStateException("Konto gibt es nicht (mehr)"));
+                .orElseThrow(() -> new IllegalStateException("Account does not exist (any more)"));
         int owned = accounts.playlistCount(accountId);
         if (owned > 0) {
-            throw new IllegalStateException(a.displayNameOrId() + " besitzt noch " + owned
-                    + " Playlist(s) – zuerst einem anderen Konto zuweisen.");
+            throw new IllegalStateException(a.displayNameOrId() + " still owns " + owned
+                    + " playlist(s) – assign them to another account first.");
         }
         if (a.isDefault() && accounts.findAll().size() > 1) {
-            throw new IllegalStateException("Das Standardkonto kann erst getrennt werden, wenn ein anderes Konto Standard ist.");
+            throw new IllegalStateException("The default account can only be disconnected once another account is the default.");
         }
         accounts.delete(accountId);
         log.info("Spotify account {} disconnected", a.displayNameOrId());
@@ -172,7 +172,7 @@ public class SpotifyService {
     private void requireConfigured() {
         if (!props.configured()) {
             throw new IllegalStateException(
-                    "Spotify nicht konfiguriert: SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET fehlen in der .env");
+                    "Spotify not configured: SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET missing in the .env");
         }
     }
 

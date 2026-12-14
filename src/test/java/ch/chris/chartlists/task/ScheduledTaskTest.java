@@ -16,8 +16,8 @@ class ScheduledTaskTest {
 
     @Test
     void describesDailyCronReadably() {
-        assertThat(task("0 15 9 * * *", null, null, null).cronDescription()).isEqualTo("täglich 09:15");
-        assertThat(task("0 0 18 * * *", null, null, null).cronDescription()).isEqualTo("täglich 18:00");
+        assertThat(task("0 15 9 * * *", null, null, null).cronDescription()).isEqualTo("daily 09:15");
+        assertThat(task("0 0 18 * * *", null, null, null).cronDescription()).isEqualTo("daily 18:00");
     }
 
     @Test
@@ -28,9 +28,9 @@ class ScheduledTaskTest {
     @Test
     void outcomeLabels() {
         OffsetDateTime now = OffsetDateTime.now();
-        assertThat(task("0 15 9 * * *", null, null, null).lastOutcomeLabel()).isEqualTo("noch nie gelaufen");
-        assertThat(task("0 15 9 * * *", now, null, null).lastOutcomeLabel()).isEqualTo("läuft …");
-        assertThat(task("0 15 9 * * *", now, now, "ALREADY_EXISTS").lastOutcomeLabel()).isEqualTo("bereits vorhanden");
+        assertThat(task("0 15 9 * * *", null, null, null).lastOutcomeLabel()).isEqualTo("never run");
+        assertThat(task("0 15 9 * * *", now, null, null).lastOutcomeLabel()).isEqualTo("running …");
+        assertThat(task("0 15 9 * * *", now, now, "ALREADY_EXISTS").lastOutcomeLabel()).isEqualTo("already there");
         assertThat(task("0 15 9 * * *", now, now, "FAILED").lastOutcomeCss()).isEqualTo("err");
     }
 
@@ -38,7 +38,7 @@ class ScheduledTaskTest {
     @Test
     void describesSeveralCronsAndFridayHours() {
         assertThat(task("0 15 9 * * * | 0 5 12-23 * * FRI", null, null, null).cronDescription())
-                .isEqualTo("täglich 09:15 + freitags 12–23 Uhr stündlich (:05)");
+                .isEqualTo("daily 09:15 + Fridays 12–23 hourly (:05)");
     }
 
     @Test

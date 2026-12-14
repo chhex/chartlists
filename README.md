@@ -1,330 +1,217 @@
 # chartlists
 [![CI/CD](https://github.com/chhex/chartlists/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/chhex/chartlists/actions/workflows/ci-cd.yml)
-Musik-Charts von Websites scrapen, als datierte Listen speichern und als
-rollende Playlists in Musikdiensten (zuerst Spotify) bereitstellen.
 
-Live (hinter Cloudflare Access): **https://playlists.comprarli.com**
+Scrapes music charts from websites, stores them as dated lists and keeps them as
+**rolling playlists** on streaming services (Spotify for now).
 
-## Konzept (Kurzfassung)
+A hobby project by Christoph Henrici. Running instance (private, behind Cloudflare Access):
+https://playlists.comprarli.com
+
+## How it works
 
 ```
-Quelle ──(Scrape)──► Liste (Titel + Datum) ──► Playlist (auf Dienst X)
+Chart website ──(scrape)──► dated list ──(match)──► Spotify tracks ──(write)──► rolling playlist
 ```
 
-- Jeder Scrape-Lauf erzeugt eine Liste, z.B. "Bluegrass Today Weekly – 27.11.2026".
-- Pro Quelle eine rollende Playlist (Inhalt + Name werden jede Woche ersetzt);
-  die Historie liegt in der App.
-- Matching konservativ; unsichere Treffer landen in einer nicht blockierenden
-  Approval-Queue (✅ / ✏️ Spotify-Link / ❌ diese Woche nicht).
-- Einziges Gedaechtnis: bestaetigte Matches (Song + Dienst → externe ID).
+- **Scrape**: every chart is fetched on a schedule. Each new edition becomes a dated list,
+  e.g. "Bluegrass Today Weekly – 27.11.2026". The history stays in the app.
+- **Match**: each song is searched on Spotify and scored (title, artist, year, live/karaoke versions).
+  Sure matches (score ≥ 0.90) are used directly. Everything else goes to a non-blocking **approval queue**,
+  where a person confirms a candidate, pastes a Spotify link, corrects the search term or skips the song
+  for this week. A song is decided once and reused in later weeks and in other charts.
+  In practice about 95% of the songs match automatically; a few are simply not on Spotify.
+- **Write**: there is one playlist per chart. Each new edition replaces its content and its name
+  ("Bluegrass Today Weekly · 27.11.2026"), so followers always see the current chart.
+  Songs still waiting in the queue are left out and added at their chart position once decided.
+- **Timing**: a new list is matched and its playlist written right away. Bluegrass Today charts are checked
+  every hour on Friday afternoons (Zurich time), when they are published, so the playlists are current
+  within about an hour.
 
-## Schritte
+## Sources
 
-1. Skelett + Deployment ✅
-2. Erster Scraper (Bluegrass Today Weekly), Liste ansehen ✅
-3. Alle drei Charts + Scheduler, Tasks-Seite ✅
-4. Spotify-Anbindung (OAuth, Testplaylist) ✅
-5. Matcher (Suchreihe, Score, Schwellen kalibriert) ✅
-6. SEARCH_MATCH (Status) + Approval-Queue ✅
-7. Playlist-Writer (rollend, öffentlich) ✅
-8. Mehrere Spotify-Konten, Einladungslinks, Tokens verschlüsselt ✅
-9. Freitags-Fahrplan, ereignisgesteuertes Matching und Schreiben ✅
+| Site | Parser (`CHART.PARSER`) | Charts | Playlists |
+|---|---|---|---|
+| Bluegrass Today | `BGT_CHART` (weekly layout with 8 columns, monthly layout with 4) | Weekly, Grassicana, Gospel, Monthly | private for now |
+| Bluegrass Unlimited | `BU_TOP30` (list on bluegrasscountry.org) | Top 30 (monthly) | private (no terms found) |
+| Monitor Latino | `MONITOR_LATINO` (JSON embedded in the page) | Salsa RD, Bachata RD (annual running total) | private (no terms found) |
+| Roots Music Report | `RMR_SONG_CHART` (one parser, the genre is in the URL) | Bluegrass, Country, Folk, Blues, R&B; Acoustic/Soul/Classic Blues | private (terms: personal use) |
 
-## Ideen / nächste Schritte
+Adding a chart of an existing site only takes rows in `CHART`, `CHART_MUSIC_GENRE`, `SCHEDULED_TASK` and
+`CHART_PLAYLIST` (one Flyway migration). A new site needs a parser.
 
-Zugang: die ganze App liegt hinter **Cloudflare Access** (erlaubte E-Mails, Login per PIN oder Cloudflare/Google).
+Parser notes:
+- **Bluegrass Today**: monthly charts are "posted" on the 1st for the previous month; the list date is the
+  first day of that month.
+- **Roots Music Report**: columns are found by their header. Shortened artist names ("Bronwyn") are
+  completed from the link slug (`bronwyn-keith-hynes`) for the search.
+- **Bluegrass Unlimited**: a hand-maintained `<ol>` list with irregular formatting; only the first list
+  on the page counts (the second is the previous month).
+- **Monitor Latino**: the table is rendered in the browser; the data is a JSON array in `var result = '…'`.
+  The annual chart is a running total, so the list date is the end of the period ("al 30 de Noviembre")
+  and every update becomes a new list. Equal ranks are ties. The year is part of the URL.
 
-### Erledigt
-- Modell geöffnet (V10), Navigation nach Anbieter (0.11.0), **Roots Music Report** (V11, 0.12.0):
-  Bluegrass, Country, Folk, Blues – Playlists privat
-- Mehrere Spotify-Konten mit Einladungslink und verschlüsselten Tokens, RMR R&B (V14/V15, 0.15.0)
-- Freitags-Fahrplan, neue Liste und Queue-Entscheide schreiben die Playlist sofort (V16, 0.16.0)
-- Bluegrass Today Monthly, Monitor Latino Salsa RD (Jahres-Chart, Periodizität `YEARLY`) (V17, 0.17.0)
-- Monitor Latino Bachata RD (V18, 0.17.1)
+## Spotify accounts and playlists
 
-### Als Nächstes
-1. ~~**Modell öffnen + Roots Music Report**~~ als erste neue Quelle – Quelle statt Parser, gemeinsame
-   Kernfelder + `EXTRA` (JSONB), `PREVIOUS_PERIOD_RANK`/`PERIOD_SPINS` (✅ V10); ein Parser für mehrere Genres
-   (`/charts/view/song/genre/{genre}/weekly`: Bluegrass, Blues, Folk, R&B, Sub-Genres wie Blues Rock, Soul).
-   Playlists zuerst **privat** (`IS_PUBLIC = false`; laut deren Terms nur persönliche, nicht-kommerzielle
-   Nutzung) – anfragen, sobald es läuft
-2. **Bluegrass Today Monthly** – fällt beim Modell-Umbau mit ab (Spalten LM, Rank, Total Spins;
-   Playlist-Name mit Monat)
+- Several Spotify accounts can be connected. The **default account** is used for searching and for new
+  playlists. **Each playlist belongs to exactly one account**; only that account can change it, everyone
+  else follows it in Spotify.
+- **Invitations**: the operator creates a one-time link (valid 48 hours). The invited person opens it, sees a
+  short explanation, agrees on Spotify's own consent page and is done – no access to the app, and no
+  passwords or tokens are ever exchanged. Access can be revoked at any time in Spotify under
+  *Account → Manage apps*.
+- Permissions requested: only reading and writing playlists
+  (`playlist-read-private playlist-modify-private playlist-modify-public`).
+- A playlist can be **moved** to another account (a new one is created there, the old one optionally removed)
+  or an **existing playlist can be adopted** (after checking its owner; its name, description and content are
+  then maintained by the app).
+- Tokens are stored encrypted (AES-256-GCM); the key exists only in the server's environment.
+- Spotify's Development Mode allows up to 5 invited users per app, each added in the Spotify Developer
+  Dashboard under *User Management*. Spotify expires refresh tokens after about 6 months; the app shows
+  when each account needs reconnecting.
 
-### Eigene, abgeleitete Charts (`CHART_LIST.ORIGIN = 'DERIVED'`)
-3. **Jahres-Chart** aus den Weekly-Daten (Spins summiert), z. B. „Bluegrass Today 2026“
-4. **Kombinierte Playlist** aus Weekly, Grassicana und Gospel
-5. **Aufsteiger-Playlist** – die Songs mit dem stärksten Anstieg der letzten Wochen
+## Schedule
 
-### Weitere Quellen
-6. **Salsa, Bachata, weitere Bluegrass-Sites** – Latin braucht eine andere Quelle als Roots Music Report.
-   Pro Quelle vorher prüfen: öffentlich zugänglich? Auslesen erlaubt? Wie gut matcht das Genre auf Spotify?
+Page **Tasks**: all scheduled tasks with next and last run, "run now" and enable/disable.
 
-### Später, bei echtem Interesse
-7. **App öffentlich lesbar** – Übersicht, Listen, Queue ohne Knöpfe; Aktionen nur mit eigenem Google-Login
-   (Spring Security, CSRF); dann Cloudflare Access abschalten
-8. **Benutzer und Rollen** für Family & Friends – Admin, Kurator pro Chart, öffentlich (Konten für Playlists
-   gibt es schon über Einladungen; Development Mode erlaubt höchstens 5)
+| Time (Europe/Zurich) | Task |
+|---|---|
+| daily 09:15, Friday hourly 12:05–23:05 | scrape Bluegrass Today charts |
+| daily 09:20–09:25 | scrape the other charts |
+| daily 09:30 | match all open songs (safety net) |
+| daily 09:45 | write all playlists (safety net) |
 
-### Irgendwann
-9. **MusicBrainz/ISRC** – objektive Song-Identität: ISRC aus dem Match → MusicBrainz-ID an der Suchbasis
+A task's cron may hold several Spring cron expressions separated by `|`; the task runs at the earliest.
+Scraping an unchanged chart stores nothing.
 
 ## Stack
 
-Java 21, Spring Boot 3.4, Maven, Thymeleaf, Spring JDBC, Postgres 17, Flyway.
-Tests mit Testcontainers (`mvn verify`).
+Java 21, Spring Boot 3.4, Maven, Thymeleaf, Spring JDBC (`JdbcClient`), PostgreSQL 17, Flyway, jsoup.
+Tests with JUnit 5 and Testcontainers. Deployed as Docker containers.
 
-## Lokale Entwicklung
+## Running it yourself
+
+### Requirements
+
+- A server with Docker (any small Linux box is enough).
+- A Spotify **Premium** account for the app owner and an app in the
+  [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) with the redirect URI
+  `https://<your-host>/spotify/callback`.
+- A way to reach the app over HTTPS and to protect it (the example below uses a Cloudflare Tunnel and
+  Cloudflare Access).
+
+### Configuration
+
+Copy `.env.example` to `.env` and set:
+
+| Variable | Purpose |
+|---|---|
+| `DB_*` | PostgreSQL connection and passwords |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | from the Spotify Developer Dashboard |
+| `SPOTIFY_REDIRECT_URI` | `https://<your-host>/spotify/callback` |
+| `SPOTIFY_TOKEN_KEY` | encryption key for tokens: `openssl rand -base64 32` – keep it, never change it |
+| `SCHEDULER_ENABLED` | `true` on the server, off locally |
+
+Never commit the `.env`.
+
+### First steps in the app
+
+1. *Spotify* → connect your own account (it becomes the default account).
+2. *Tasks* → run the scrape tasks once, then go through the *Queue*.
+3. In a list, "write playlist" – or assign the playlist to an invited account under
+   *Spotify → Playlists and their accounts*.
+
+### Local development
 
 ```bash
-cp .env.example .env          # Werte setzen
+cp .env.example .env          # set values
 docker compose up -d db
-./bootstrap-local.sh          # App-User anlegen (einmalig)
+./bootstrap-local.sh          # create the app user (once)
 docker compose up --build -d
 ```
 
-Startseite: http://localhost:8080 – Quellen mit "Jetzt scrapen", neueste Listen, Status.
+Open http://127.0.0.1:8080 (use 127.0.0.1, not localhost, for the Spotify redirect). Alternatively start
+the app from the IDE while the database runs in Docker (port 5432).
 
-Alternativ direkt aus der IDE starten (DB im Container laeuft, Port 5432).
+### Example deployment (as used for the running instance)
 
-## Deployment auf NUC 2 – einmalige Einrichtung
+- GitHub Actions: tests on GitHub's runners for every pull request; deployment on a **self-hosted runner**
+  (label `nuc2`) for every push to `main`, with `docker-compose.nuc.yml` and `/opt/chartlists/.env`.
+- The app listens on `127.0.0.1:8083`; a **Cloudflare Tunnel** publishes it as `playlists.comprarli.com`.
+- **Cloudflare Access** protects the whole app (allowed e-mail addresses, one-time PIN or Google login).
+  Two paths are excluded with a *Bypass* policy, because invited people have no app access:
+  `/invite` and `/spotify/callback`.
+- The public repository uses a self-hosted runner: workflows from fork pull requests need approval,
+  deployment never runs for pull requests.
 
-### 1. Repo
-
-```bash
-gh repo create chartlists --private --clone
-# Dateien hineinkopieren, dann:
-git add . && git commit -m "Schritt 1: Skelett + Deployment" && git push -u origin main
-```
-
-Der erste Push startet den Workflow – `deploy` wartet, bis der Runner da ist.
-
-### 2. Self-hosted Runner auf NUC 2
-
-GitHub → Repo → Settings → Actions → Runners → *New self-hosted runner* (Linux x64).
-Auf NUC 2 als User `runner` in eigenem Verzeichnis installieren, z.B.
-`~/actions-runner-chartlists`. Beim `config.sh` das Label **`nuc2`** angeben
-(der Workflow verlangt `[self-hosted, Linux, nuc2]`), danach als Dienst:
-
-```bash
-sudo ./svc.sh install runner && sudo ./svc.sh start
-```
-
-### 3. Secrets auf NUC 2
-
-```bash
-sudo mkdir -p /opt/chartlists
-sudo cp .env.example /opt/chartlists/.env     # oder neu anlegen
-sudo chown runner: /opt/chartlists/.env && sudo chmod 600 /opt/chartlists/.env
-# Echte Passwoerter setzen: openssl rand -base64 24
-```
-
-### 4. Cloudflare Tunnel "nuc2"
-
-Zero Trust → Networks → Tunnels → `nuc2` → Public Hostname hinzufuegen:
-
-- Subdomain `playlists`, Domain `comprarli.com`
-- Service: `HTTP` → `localhost:8083`
-
-### 5. Cloudflare Access
-
-Zero Trust → Access → Applications → Self-hosted, Domain
-`playlists.comprarli.com`, gleiche Policy wie bei Blickwinkel.
-
-### Test
-
-Workflow neu starten (Actions → CI/CD → *Re-run*), danach
-https://playlists.comprarli.com aufrufen: Nach dem Access-Login erscheint die
-Statusseite mit **DB ok** und Flyway **1 – baseline**.
-
-## Tasks und Scheduler
-
-Seite **Tasks**: alle geplanten Tasks mit Quelle, Schedule, naechstem und letztem
-Lauf. „Jetzt ausfuehren“ und Aktivieren/Deaktivieren wirken sofort (ohne Neustart).
-
-- Tabelle `scheduled_task` (Cron im Spring-Format, 6 Felder, Zone Europe/Zurich),
-  Laufprotokoll in `task_run`
-- Default: täglich 09:15 für Weekly, Grassicana, Gospel – dank Duplikat-Schutz
-  schadet ein Lauf ohne neue Daten nicht
-- **Mehrere Zeiten pro Task**: Cron-Ausdrücke mit `|` trennen; der Task läuft zur frühesten.
-  **Freitags-Fahrplan** (V16): die drei BGT-Charts zusätzlich freitags stündlich 12:05–23:05
-  (`0 15 9 * * * | 0 5 12-23 * * FRI`) – Bluegrass Today veröffentlicht freitags
-- **Neue Liste → sofort weiter**: speichert ein Scrape eine neue Liste, laufen gleich das Matching dieser
-  Liste und das Schreiben ihrer Playlist (Ergebnis in der Task-Meldung). Geschrieben wird nur, wenn die
-  Playlist schon existiert oder einem Konto zugewiesen ist – nie eine neue im Standardkonto als Nebeneffekt.
-  Fehler dabei lassen den Scrape nicht scheitern; `MATCH_SPOTIFY` 09:30 und `WRITE_SPOTIFY` 09:45 bleiben
-  als Sicherheitsnetz
-- **Queue → sofort weiter**: Übernehmen, Link, Korrektur mit sicherem Treffer und Zurücksetzen schreiben die
-  betroffenen Playlists gleich nach (gleiche Regel); die Meldung zeigt das Ergebnis
-- `SCHEDULER_ENABLED`: lokal aus (Default), auf dem NUC an (docker-compose.nuc.yml)
-- Cron aendern vorerst per SQL, z.B.
-  `UPDATE scheduled_task SET cron = '0 30 8 * * FRI' WHERE code = 'SCRAPE_GOSPEL';`
-  (danach Task kurz deaktivieren/aktivieren oder App neu starten)
-
-## Navigation
-
-Gegliedert nach **Anbieter** (`SITE`): Übersicht mit einem Block pro Anbieter (Charts, neueste Liste,
-Playlist), pro Anbieter eine Seite `/sites/{id}` mit allen Listen. Neue Anbieter erscheinen automatisch
-in der Navigation. Die Queue bleibt eine Seite (ein Song wird einmal entschieden, egal wo er vorkommt).
-
-## Versionen
-
-Ohne `-SNAPSHOT` – jeder Merge auf main wird deployt. Feature-PR: mittlere Stelle (`0.11.0`), Fix: letzte (`0.11.1`).
-Die Version steht im Status-Teil der Startseite.
-
-## Anbieter und Parser
-
-| Anbieter | Parser (`CHART.PARSER`) | Charts | Playlists |
-|---|---|---|---|
-| Bluegrass Today | `BGT_CHART` (Weekly-Layout mit 8, Monthly-Layout mit 4 Spalten) | Weekly, Grassicana, Gospel, Monthly | Weekly-Charts öffentlich angelegt, Monthly privat |
-| Bluegrass Unlimited | `BU_TOP30` (Liste auf bluegrasscountry.org, monatlich) | Top 30 | privat (keine Terms gefunden) |
-| Monitor Latino | `MONITOR_LATINO` (JSON in der Seite, `var result`) | Salsa RD, Bachata RD, Jahres-Summe (`YEARLY`, Datum = Ende des Zeitraums; Jahr steht in der URL) | privat (keine Terms gefunden) |
-| Roots Music Report | `RMR_SONG_CHART` (ein Parser, Genre steckt in der URL) | Bluegrass, Country, Folk, Blues, R&B; Sub-Genres Acoustic/Soul/Classic Blues | privat (Terms: persönliche Nutzung) |
-
-Roots Music Report: Spalten Trend/TW/LW/Song Title/Band/Artist Name/Sub Genre (über die Kopfzeile gefunden).
-Gekürzte Artist-Namen ("Bronwyn") – ist der Name ein Anfang des Slugs im Link (`bronwyn-keith-hynes`),
-wird der volle Name als Suchbegriff der Suchbasis verwendet (`EXTRA.searchArtist`), der Schlüssel bleibt.
-Bluegrass Unlimited: von Hand gepflegte `<ol>`-Liste – Titel in `<strong>`, Strich mal innen, mal aussen, mal fehlend;
-Klammer „(#3 last month, 6 months …)“ oder „(4, 13)“, Vormonat-Tie „T30“ → `*30`; „(tie).“ teilt den Rang;
-nur die erste Liste (die zweite ist der Vormonat). Chart-Datum = Monatserster, Playlist „… · November 2026“.
-
-Neue Chart desselben Anbieters = Zeilen in `CHART`, `CHART_MUSIC_GENRE`, `SCHEDULED_TASK`, `CHART_PLAYLIST`.
-
-## Datenmodell
+## Data model
 
 ```
-SITE ──1:n──► CHART (Reihe, z.B. Weekly; PERIODICITY) ──n:m── MUSIC_GENRE
-                └──1:n──► CHART_LIST (datiert) ──1:n──► CHART_ENTRY
+SITE ──1:n──► CHART (series, e.g. Weekly; PERIODICITY) ──n:m── MUSIC_GENRE
+                └──1:n──► CHART_LIST (dated) ──1:n──► CHART_ENTRY
+CHART_ENTRY ──n:1──► SEARCH_BASIS (fixed key, editable search terms)
+                       ├──1:n──► CHART_ENTRY_SEARCH (per service) ──1:n──► CHART_ENTRY_SEARCH_RESULT
+                       └──1:n──► SEARCH_MATCH (per service: what counts)
+CHART ──1:n──► CHART_PLAYLIST (per service; owner account, last written)
 ```
 
-`CHART_ENTRY` (seit V10 quellen-neutral):
-- typisierte Kernspalten: `LIST_POSITION`, `CURRENT_RANK`, `TIE`, `PREVIOUS_PERIOD_RANK` (Vorwoche/Vormonat, roh),
-  `ARTIST`, `SONG_TITLE`, `LABEL`, `SONGWRITERS`, `PERIOD_SPINS` (Spins dieser Periode – damit rechnen abgeleitete Charts)
-- `EXTRA` (JSONB): quellspezifische Anzeigefelder, z. B. Bluegrass Today `twoWeeksAgoRank`, `spinsLw`, `spins2w`,
-  `spinsTotal`. Bekannte Schlüssel mit Spaltentitel in `ExtraField`; unbekannte werden generisch angezeigt
-- Listen-Ansicht zeigt nur Spalten mit Werten; Titel nach Periode (TW/LW, TM/LM)
+- `CHART_ENTRY`: typed core columns (`CURRENT_RANK`, `TIE`, `PREVIOUS_PERIOD_RANK`, `ARTIST`, `SONG_TITLE`,
+  `LABEL`, `SONGWRITERS`, `PERIOD_SPINS`) plus `EXTRA` (JSONB) for source-specific fields. Known keys are
+  described in `ExtraField`; the list view only shows columns that have values.
+- `PERIODICITY`: `WEEKLY`, `MONTHLY` or `YEARLY` – decides list titles, playlist names and column headers.
+- `SEARCH_MATCH` statuses:
 
-Namenskonvention DB: Modellnamen in Grossbuchstaben mit `_` an Wortgrenzen
-(`ChartList` → `CHART_LIST`). Postgres speichert ungequotet klein; Abfragen
-funktionieren in beiden Schreibweisen.
+  | Status | Meaning | In playlist |
+  |---|---|---|
+  | `AUTO` | sure match | ✔︎ |
+  | `APPROVED` | candidate confirmed by hand | ✔︎ |
+  | `MANUAL_LINK` | Spotify link pasted by hand | ✔︎ |
+  | `OPEN` | no sure match → queue | – |
+  | `ERROR` | only errors so far → queue, searched again | – |
 
-## Matcher (Schritt 5)
+  Rules: errors never overwrite a match; `AUTO` stays `AUTO` when a later search is only uncertain;
+  the matcher never touches `APPROVED` or `MANUAL_LINK`.
+- Naming: tables and columns in upper case with `_` (`ChartList` → `CHART_LIST`).
 
-```
-CHART_ENTRY ──n:0..1──► SEARCH_BASIS (Schlüssel fix, Suchbegriffe editierbar)
-                          └──1:n──► CHART_ENTRY_SEARCH (pro MUSIC_SERVICE) ──1:n──► CHART_ENTRY_SEARCH_RESULT
-```
+### Matching in detail
 
-- Neue Chart-Einträge werden beim Scrapen mit ihrer `SEARCH_BASIS` verknüpft
-  (Schlüssel = normalisierter Artist/Titel; dieselbe Basis über Wochen und Charts)
-- Suche als Reihe, Abbruch sobald ein Treffer „sicher“ ist (≥ 0.90):
-  1. `track:"Titel" artist:"Artist"`
-  2. nur wenn der Artist „And“ enthält: dasselbe mit „&“ (Chart „X And Y“, Spotify „X & Y“)
-  3. `track:"Titel"` allein – den Artist prüft der Score
-  4. Titel + Artist als Freitext
-- Treffer aller Versuche werden zusammengeführt (pro Track einmal), bewertet, die besten 10 gespeichert;
-  als Suchbegriff wird die Abfrage gespeichert, die den besten Treffer lieferte (bei 0 Treffern alle, mit „ | “)
-- Score 0–1 (60 % Titel, 40 % Artist, Jahr, Live/Karaoke-Abzug);
-  Ampel 🟢 ≥ `MATCH_THRESHOLD_SURE` (0.90), 🟡 ≥ `MATCH_THRESHOLD_UNCERTAIN` (0.60)
-- Task `MATCH_SPOTIFY` (vorerst inaktiv) sucht nur noch nie gesuchte Basen;
-  in der Listen-Detailansicht „Diese Liste (neu) suchen“ fürs Kalibrieren
-- `SEARCH_MATCH` (eine Zeile pro Suchbasis + Dienst, entsteht mit der ersten Suche) hält fest, was gilt:
+Searches run as a series and stop at the first sure hit:
+1. `track:"title" artist:"artist"`
+2. only if the artist contains "And": the same with "&"
+3. `track:"title"` alone – the score checks the artist
+4. title and artist as free text
 
-  | Status | Bedeutung | Track-ID | Playlist |
-  |---|---|---|---|
-  | `AUTO` | sicherer Treffer | ✔︎ | ✔︎ |
-  | `APPROVED` | Kandidat von Hand bestätigt | ✔︎ | ✔︎ |
-  | `MANUAL_LINK` | Link von Hand eingefügt | ✔︎ | ✔︎ |
-  | `OPEN` | kein sicherer Treffer → Queue | – | – |
-  | `ERROR` | bisher nur Fehler → Queue, wird erneut gesucht | – | – |
+Results of all attempts are merged and scored (60% title, 40% artist, year, penalties for live/karaoke
+versions unless the chart title itself says "live"). Thresholds: sure ≥ 0.90, uncertain ≥ 0.60.
 
-  Regeln: Fehler überschreiben nie einen bestehenden Match; AUTO bleibt AUTO, auch wenn eine
-  neue Suche nur unsicher ist; APPROVED/MANUAL_LINK fasst der Matcher nie an.
-  Rückverfolgung zur Liste über `CHART_LIST → CHART_ENTRY → SEARCH_BASIS → SEARCH_MATCH`.
+### Playlist writing in detail
 
-## Approval-Queue (Schritt 6)
-
-- `/queue`: Songs der **aktuellen** Listen (pro Chart die neueste) mit Match `OPEN` oder `ERROR`,
-  pro Song einmal, mit allen Charts/Rängen, in denen er steht. Zähler in der Navigation.
-- Aktionen (in der Queue und in der Listen-Ansicht unter „bearbeiten“):
-  - ✅ Kandidat übernehmen → `APPROVED`
-  - ✏️ Spotify-Link einfügen (`open.spotify.com/track/…`, `spotify:track:…` oder ID) → `MANUAL_LINK`
-  - 🔎 Suchbegriff korrigieren → `SEARCH_BASIS` geändert (`CORRECTED`), Match zurückgesetzt, sofort neu gesucht
-  - ↩️ Zurücksetzen (nur Listen-Ansicht) → `OPEN`, Song wartet wieder in der Queue
-  - ❌ Diese Woche nicht → `CHART_ENTRY.SKIPPED_AT` auf den Einträgen der aktuellen Listen;
-    nächste Woche erscheint der Song wieder (kein Gedächtnis). In der Liste rückgängig zu machen.
-- Was nicht entschieden wird, bleibt in der Queue; die Playlist wird ohne diese Songs geschrieben.
-
-## Playlist-Writer (Schritt 7)
-
-- `CHART_PLAYLIST`: pro Chart und Dienst eine **rollende** Playlist; `IS_PUBLIC` gilt nur beim Anlegen,
-  danach wird die Sichtbarkeit in Spotify umgestellt (der Writer ändert sie nie)
-- Inhalt = gültige Matches (AUTO, APPROVED, MANUAL_LINK) der **aktuellen** Liste in Chart-Reihenfolge,
-  doppelte Tracks einmal
-- Name `Bluegrass Today Weekly · 27.11.2026`; Beschreibung
-  `bluegrasstoday.com · <Chart-Titel der Website> (<URL>) · inoffiziell, automatisch erstellt · 47 von 50 Songs`
-  (Spotify zeigt Beschreibungen als reinen Text, max. 300 Zeichen)
-- Geschrieben wird nur bei Änderung (neue Liste oder andere Tracks); fehlt die Playlist (404), wird sie neu angelegt
-- Spotify-Endpunkte seit Feb 2026: `POST /me/playlists`, `PUT /playlists/{id}/items`, `PUT /playlists/{id}`
-- Tagesablauf: 09:15 Scrapen → 09:30 Matching (`MATCH_SPOTIFY`, jetzt aktiv) → 09:45 Schreiben (`WRITE_SPOTIFY`)
-- Listen-Ansicht: „Jetzt in Playlist schreiben“ (nur aktuelle Liste); Startseite: Übersicht der Playlists
-
-## Spotify
-
-Seite **Spotify**: mehrere Konten verbinden, Standardkonto, Testplaylist, Trennen, Einladungen.
-Unterseite **Playlists und ihre Konten**: pro Chart das Konto, dem die Playlist gehört.
-
-- Schlanker OAuth Authorization Code Flow: `/spotify/connect` → Spotify →
-  `/spotify/callback` (mit `state` gegen CSRF, `show_dialog=true`, damit man das Konto wechseln kann).
-  Refresh-Token in `spotify_account`, Access-Token wird bei Bedarf automatisch erneuert (auch für den Scheduler).
-- **Mehrere Konten** (V14): eine Zeile pro Spotify-User. Das **Standardkonto** wird für die Suche (Matching)
-  verwendet und für Playlists, die noch keinem Konto gehören. Neu verbinden desselben Users ersetzt nur die Tokens.
-- **Eine Playlist gehört genau einem Konto** (`CHART_PLAYLIST.SPOTIFY_ACCOUNT_ID`, gesetzt beim Anlegen).
-  Nur dessen Token darf sie ändern; wer die Liste sonst noch will, folgt ihr in Spotify.
-  - *Umhängen*: im neuen Konto wird sofort eine neue Playlist angelegt, optional wird die alte im alten
-    Konto entfernt (`DELETE /me/library` – Spotifys „Löschen“).
-  - *Übernehmen*: eine bestehende Playlist des Kontos (Link einfügen) wird ab jetzt gepflegt – Name,
-    Beschreibung und Inhalt werden überschrieben. Geprüft wird, dass sie dem Konto gehört.
-  - Trennen geht erst, wenn dem Konto keine Playlists mehr gehören; das Standardkonto erst, wenn ein
-    anderes Standard ist.
-- **Einladungen**: Einladungslink erstellen (einmal verwendbar, 48 Stunden gültig, gespeichert wird nur der
-  SHA-256-Hash). Die eingeladene Person sieht nur `/invite/…` (Erklärung, auf Englisch) und die
-  Zustimmungsseite von Spotify, danach „Connected – thank you!“. Kein Zugang zur App, keine Tokens per Mail.
-  Widerrufen kann sie jederzeit selbst in Spotify unter *Konto → Apps verwalten*.
-- **Tokens verschlüsselt** (AES-256-GCM, Format `v1:…`). Schlüssel `SPOTIFY_TOKEN_KEY` nur in der `.env`.
-  Bestehende Klartext-Tokens werden beim Start einmal verschlüsselt. Ohne Schlüssel: Klartext + Warnung
-  auf der Spotify-Seite. Schlüssel nicht ändern – sonst alle Konten neu verbinden.
-- Scopes: nur `playlist-read-private playlist-modify-private playlist-modify-public`
-- Spotify lässt den Refresh-Token nach 6 Monaten ablaufen → Seite zeigt das Datum pro Konto
-- Development Mode (seit Feb 2026): höchstens 5 Personen, jede im Spotify-Dashboard unter
-  *User Management* eingetragen; `POST /me/playlists`, `/playlists/{id}/items`, `DELETE /me/library`
-- Konfiguration: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`, `SPOTIFY_TOKEN_KEY`
-  (siehe `.env.example`). Lokal die App über `http://127.0.0.1:8080` aufrufen.
-
-### Einrichtung für Einladungen (einmalig)
-
-1. Schlüssel erzeugen und in `/opt/chartlists/.env` eintragen:
-   `echo "SPOTIFY_TOKEN_KEY=$(openssl rand -base64 32)" | sudo tee -a /opt/chartlists/.env`
-   – danach deployen/neu starten. Auf der Spotify-Seite steht dann „verschlüsselt gespeichert“.
-2. Spotify-Dashboard → App → *User Management*: Name und Spotify-E-Mail der eingeladenen Person eintragen.
-3. Cloudflare Zero Trust → Access → Applications → *Add* → Self-hosted, zweimal:
-   - `playlists.comprarli.com` Pfad `invite` – Policy mit Action **Bypass**, Include *Everyone*
-   - `playlists.comprarli.com` Pfad `spotify/callback` – ebenso
-   Spezifischere Pfade haben Vorrang vor der Application für die ganze Domain; der Rest bleibt geschützt.
-4. Auf der Spotify-Seite Einladungslink erstellen, kopieren und schicken.
+- Content: valid matches of the **current** list in chart order, duplicates once.
+- Description (plain text, max. 300 characters):
+  `bluegrasstoday.com · <chart title> (<url>) · unofficial, generated automatically · 47 of 50 songs`
+- Written only on change (new list or different tracks); a deleted playlist (404) is recreated.
+- `IS_PUBLIC` applies only when a playlist is created; afterwards visibility is managed in Spotify.
+- Spotify endpoints (since the February 2026 API changes): `POST /me/playlists`,
+  `PUT /playlists/{id}/items`, `PUT /playlists/{id}`, `DELETE /me/library`.
 
 ## Tests
 
-- `mvn test` – nur Unit-Tests (z.B. Parser gegen Fixture), kein Docker noetig
-- `mvn verify` – zusaetzlich *IT-Tests mit Testcontainers (Docker noetig)
+- `mvn test` – unit tests (parsers against fixtures), no Docker needed
+- `mvn verify` – also the `*IT` integration tests with Testcontainers (Docker needed)
 
-Die Parser-Fixture `src/test/resources/fixtures/bgt-weekly-2026-11-27.html` ist
-bewusst gekuerzt (Chart-Kopf + 7 Zeilen mit Sonderfaellen) – das Repo ist
-oeffentlich, die Originalseite urheberrechtlich geschuetzt.
+The fixtures in `src/test/resources/fixtures` are deliberately shortened copies of the chart pages.
 
-## Ports auf NUC 2
+## Versions
 
-| App          | Host-Port |
-|--------------|-----------|
-| comprarli    | 8082      |
-| chartlists   | 8083      |
+No `-SNAPSHOT`: every merge to `main` is deployed. Feature: middle number (`0.17.0`), fix: last (`0.17.1`).
+The version is shown on the home page.
+
+## Ideas
+
+- **Derived charts**: a year chart from the weekly data, a combined Bluegrass Today playlist, risers.
+- **One-off playlists** for annual charts: frozen at year end ("Salsa RD 2026").
+- **More sources** – each one checked first: publicly accessible, scraping allowed, how well the genre
+  matches on Spotify.
+- **Bilingual UI** (English/German).
+- **Public read-only view** with login only for actions; users and roles if there is real interest.
+- **Apple Music** – to be investigated (playlist editing via the API is limited).
+- **MusicBrainz/ISRC** as an objective song identity.

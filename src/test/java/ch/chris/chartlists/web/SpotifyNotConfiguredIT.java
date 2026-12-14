@@ -26,8 +26,8 @@ class SpotifyNotConfiguredIT extends AbstractIntegrationTest {
     void pageShowsNotConfigured() throws Exception {
         mvc.perform(get("/spotify"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("nicht konfiguriert")))
-                .andExpect(content().string(not(containsString("Mit Spotify verbinden"))));
+                .andExpect(content().string(containsString("not configured")))
+                .andExpect(content().string(not(containsString("Connect with Spotify"))));
     }
 
     @Test

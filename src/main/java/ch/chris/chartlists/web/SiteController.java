@@ -27,7 +27,7 @@ public class SiteController {
     @GetMapping("/sites/{id}")
     public String site(@PathVariable long id, Model model) {
         Site site = sites.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Anbieter " + id + " nicht gefunden"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Site " + id + " not found"));
         model.addAttribute("view", overview.of(site));
         model.addAttribute("lists", lists.findBySite(id));
         model.addAttribute("activeSiteId", id);

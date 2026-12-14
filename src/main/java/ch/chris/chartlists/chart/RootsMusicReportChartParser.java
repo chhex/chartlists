@@ -60,12 +60,12 @@ public class RootsMusicReportChartParser implements ChartParser {
         Element table = doc.select("table").stream()
                 .filter(t -> t.text().contains("Song Title") && t.text().contains("TW"))
                 .findFirst()
-                .orElseThrow(() -> new ChartParseException("Keine Chart-Tabelle (Spalten TW / Song Title) gefunden"));
+                .orElseThrow(() -> new ChartParseException("No chart table (columns TW / Song Title) found"));
 
         Map<String, Integer> col = columns(table);
         for (String required : List.of("TW", "LW", "Song Title", "Band/Artist Name")) {
             if (!col.containsKey(required)) {
-                throw new ChartParseException("Spalte '" + required + "' fehlt - Layout geaendert? Gefunden: "
+                throw new ChartParseException("Column '" + required + "' missing - layout changed? Found: "
                         + col.keySet());
             }
         }
@@ -79,7 +79,7 @@ public class RootsMusicReportChartParser implements ChartParser {
             entries.add(entry(entries.size() + 1, cells, col));
         }
         if (entries.isEmpty()) {
-            throw new ChartParseException("Tabelle ohne Eintraege");
+            throw new ChartParseException("Table without entries");
         }
         return new ParsedChart(chartDate, entries);
     }
@@ -89,7 +89,7 @@ public class RootsMusicReportChartParser implements ChartParser {
         Element header = table.select("tr").stream()
                 .filter(r -> !r.select("> th").isEmpty())
                 .findFirst()
-                .orElseThrow(() -> new ChartParseException("Keine Kopfzeile in der Chart-Tabelle"));
+                .orElseThrow(() -> new ChartParseException("No header row in the chart table"));
         Map<String, Integer> col = new HashMap<>();
         Elements ths = header.select("> th");
         for (int i = 0; i < ths.size(); i++) {
@@ -103,7 +103,7 @@ public class RootsMusicReportChartParser implements ChartParser {
         String artist = cells.get(col.get("Band/Artist Name")).text().trim();
         String title = cells.get(col.get("Song Title")).text().trim();
         if (artist.isEmpty() || title.isEmpty()) {
-            throw new ChartParseException("Zeile " + position + ": Artist oder Titel leer");
+            throw new ChartParseException("Row " + position + ": artist or title empty");
         }
 
         Map<String, Object> extra = new LinkedHashMap<>();
@@ -175,7 +175,7 @@ public class RootsMusicReportChartParser implements ChartParser {
         String text = (titleEl != null ? titleEl.text() : "") + " " + doc.title();
         Matcher m = WEEK_OF.matcher(text);
         if (!m.find()) {
-            throw new ChartParseException("Kein Chart-Datum ('Week of ...') gefunden");
+            throw new ChartParseException("No chart date ('Week of ...') found");
         }
         String raw = m.group(1).replace(".", "").replaceAll("\\s+", " ");
         for (DateTimeFormatter f : DATE_FORMATS) {
@@ -185,7 +185,7 @@ public class RootsMusicReportChartParser implements ChartParser {
                 // naechstes Format
             }
         }
-        throw new ChartParseException("Chart-Datum nicht lesbar: " + raw);
+        throw new ChartParseException("Chart date not readable: " + raw);
     }
 
     /** "-" = nicht in der Vorwoche -> null; sonst die Zahl als Text (roh, wie bei Bluegrass Today). */

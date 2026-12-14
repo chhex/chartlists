@@ -66,7 +66,7 @@ public class TaskSchedulerService {
     /** Persistiert den Status und meldet den Task sofort an bzw. ab. */
     public void setEnabled(String code, boolean enabled) {
         if (!tasks.setEnabled(code, enabled)) {
-            throw new IllegalArgumentException("Unbekannter Task: " + code);
+            throw new IllegalArgumentException("Unknown task: " + code);
         }
         if (enabled) {
             if (globallyEnabled) {

@@ -162,10 +162,10 @@ class MatchServiceIT extends AbstractIntegrationTest {
 
         mvc.perform(get("/lists/{id}", listId))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Spotify (bester Treffer)")))
+                .andExpect(content().string(containsString("Spotify (best match)")))
                 .andExpect(content().string(containsString("https://open.spotify.com/track/t1")))
-                .andExpect(content().string(containsString("🟢 2 sicher")))
-                .andExpect(content().string(containsString("nichts gefunden")));
+                .andExpect(content().string(containsString("🟢 2 sure")))
+                .andExpect(content().string(containsString("nothing found")));
     }
 
     @Test
@@ -173,7 +173,7 @@ class MatchServiceIT extends AbstractIntegrationTest {
         TaskRunner.RunResult r = taskRunner.run("MATCH_SPOTIFY", TaskTrigger.MANUAL);
 
         assertThat(r.outcome()).isEqualTo("DONE");
-        assertThat(r.message()).contains("3 gesucht");
+        assertThat(r.message()).contains("3 searched");
     }
 
     @Test
@@ -328,9 +328,9 @@ class MatchServiceIT extends AbstractIntegrationTest {
         mvc.perform(get("/lists/{id}", listId))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("✔︎ auto")))
-                .andExpect(content().string(containsString("⏳ offen")))
+                .andExpect(content().string(containsString("⏳ open")))
                 .andExpect(content().string(containsString("✔︎ 2 auto")))
-                .andExpect(content().string(containsString("⏳ 1 offen")));
+                .andExpect(content().string(containsString("⏳ 1 open")));
     }
 
     @Test
@@ -338,7 +338,7 @@ class MatchServiceIT extends AbstractIntegrationTest {
         accounts.deleteAll();
         assertThatThrownBy(() -> matchService.run(null, false))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Kein Spotify-Konto");
+                .hasMessageContaining("No Spotify account");
     }
 
 }

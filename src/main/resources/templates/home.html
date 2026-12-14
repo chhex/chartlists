@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="de" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Übersicht')}"></head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(#{nav.overview})}"></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <main>
@@ -9,16 +9,16 @@
     <th:block th:each="v : ${sites}">
         <section th:replace="~{fragments :: siteBlock(${v}, true)}"></section>
     </th:block>
-    <p th:if="${#lists.isEmpty(sites)}" class="muted">Noch keine Charts eingerichtet.</p>
+    <p th:if="${#lists.isEmpty(sites)}" class="muted" th:text="#{home.noCharts}">No charts set up yet.</p>
     <p>
-        <a th:href="@{/queue}">Offene Songs in der Queue &rarr;</a> ·
-        <a th:href="@{/tasks}">Scrapen und Zeitplan auf der Tasks-Seite &rarr;</a>
+        <a th:href="@{/queue}" th:text="#{home.queueLink}">Open songs in the queue →</a> ·
+        <a th:href="@{/tasks}" th:text="#{home.tasksLink}">Scraping and schedule on the Tasks page →</a>
     </p>
 
-    <h2>Status</h2>
+    <h2 th:text="#{home.status}">Status</h2>
     <table class="status">
         <tr>
-            <th>App-Version</th>
+            <th th:text="#{home.version}">App version</th>
             <td th:text="${version}">0.1.0</td>
         </tr>
         <tr>
@@ -26,21 +26,21 @@
             <td th:text="${buildTime}">–</td>
         </tr>
         <tr>
-            <th>Datenbank</th>
+            <th th:text="#{home.database}">Database</th>
             <td>
-                <span th:if="${dbOk}" class="ok">DB ok</span>
-                <span th:unless="${dbOk}" class="err">DB nicht erreichbar</span>
+                <span th:if="${dbOk}" class="ok" th:text="#{home.dbOk}">DB ok</span>
+                <span th:unless="${dbOk}" class="err" th:text="#{home.dbDown}">DB not reachable</span>
                 <div class="detail" th:text="${dbInfo}"></div>
-                <div class="detail" th:if="${dbUser}" th:text="'verbunden als ' + ${dbUser}"></div>
+                <div class="detail" th:if="${dbUser}" th:text="#{home.dbUser(${dbUser})}"></div>
             </td>
         </tr>
         <tr>
             <th>Spotify</th>
             <td>
-                <span th:if="${spotifyConfigured}" class="ok">Client konfiguriert</span>
-                <span th:unless="${spotifyConfigured}" class="err">Client nicht konfiguriert</span>
+                <span th:if="${spotifyConfigured}" class="ok" th:text="#{home.spotifyConfigured}">client configured</span>
+                <span th:unless="${spotifyConfigured}" class="err" th:text="#{home.spotifyNotConfigured}">client not configured</span>
                 <span class="muted">·</span>
-                <span th:text="${spotifyConnected} ? 'Konto verbunden' : 'kein Konto verbunden'">kein Konto verbunden</span>
+                <span th:text="${spotifyConnected} ? #{home.accountConnected} : #{home.noAccount}">no account connected</span>
                 <a th:href="@{/spotify}">&rarr;</a>
             </td>
         </tr>

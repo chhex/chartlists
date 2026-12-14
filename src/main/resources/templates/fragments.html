@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,12 +10,12 @@
 
 <header th:fragment="nav" class="nav">
     <a th:href="@{/}" class="brand">chartlists</a>
-    <a th:href="@{/}">Übersicht</a>
+    <a th:href="@{/}" th:text="#{nav.overview}">Overview</a>
     <a th:each="s : ${navSites}" th:href="@{/sites/{id}(id=${s.id()})}" th:text="${s.name()}"
        th:classappend="${activeSiteId != null and activeSiteId == s.id()} ? 'active'">Bluegrass Today</a>
-    <a th:href="@{/queue}">Queue<span th:if="${queueCount != null and queueCount > 0}" class="badge"
+    <a th:href="@{/queue}"><span th:text="#{nav.queue}">Queue</span><span th:if="${queueCount != null and queueCount > 0}" class="badge"
                                        th:text="${queueCount}">2</span></a>
-    <a th:href="@{/tasks}">Tasks</a>
+    <a th:href="@{/tasks}" th:text="#{nav.tasks}">Tasks</a>
     <a th:href="@{/spotify}">Spotify</a>
 </header>
 
@@ -25,52 +25,52 @@
     <div th:if="${error}" class="flash err" th:text="${error}"></div>
 </div>
 
-<!--/* Entscheide fuer einen Song: Kandidat waehlen, Link, Suchbegriff korrigieren, zuruecksetzen.
-       m = EntryMatch, basisId, artist/title = aktuelle Suchbegriffe, back = Ruecksprung-Pfad */-->
+<!--/* Decisions for a song: pick a candidate, paste a link, correct the search terms.
+       m = EntryMatch, basisId, artist/title = current search terms, back = path to return to */-->
 <div th:fragment="matchActions(m, basisId, artist, title, back)" class="match-actions">
     <ol class="candidates" th:if="${m != null and m.search() != null and !m.search().results().isEmpty()}">
         <li th:each="r, st : ${m.search().results()}" th:if="${st.index < 5}">
-            <a th:href="${m.url(r.externalId())}" target="_blank" rel="noopener" th:text="${r.songTitle()}">Titel</a>
+            <a th:href="${m.url(r.externalId())}" target="_blank" rel="noopener" th:text="${r.songTitle()}">Title</a>
             <span class="muted" th:text="'– ' + ${r.artists()} + ' (' + ${m.fmtYear(r.releaseDate())} + ')'"></span>
             <span th:text="${m.fmtScore(r.score())}">0.71</span>
             <form th:action="@{/matches/{b}/approve(b=${basisId})}" method="post" class="inline">
                 <input type="hidden" name="resultId" th:value="${r.id()}">
                 <input type="hidden" name="back" th:value="${back}">
-                <button type="submit" class="small" title="Diesen Treffer übernehmen">✅</button>
+                <button type="submit" class="small" th:title="#{match.approve.title}">✅</button>
             </form>
         </li>
     </ol>
     <form th:action="@{/matches/{b}/link(b=${basisId})}" method="post" class="row">
         <input type="hidden" name="back" th:value="${back}">
-        <input type="text" name="link" placeholder="Spotify-Link einfügen (Teilen → Link kopieren)" required>
-        <button type="submit" class="small">✏️ Link übernehmen</button>
+        <input type="text" name="link" th:placeholder="#{match.link.placeholder}" required>
+        <button type="submit" class="small" th:text="#{match.link.button}">✏️ Use link</button>
     </form>
     <details>
-        <summary class="detail">🔎 Suchbegriff korrigieren</summary>
+        <summary class="detail" th:text="#{match.correct.summary}">🔎 Correct search terms</summary>
         <form th:action="@{/matches/{b}/correct(b=${basisId})}" method="post" class="row">
             <input type="hidden" name="back" th:value="${back}">
             <input type="text" name="artist" th:value="${artist}" required aria-label="Artist">
-            <input type="text" name="title" th:value="${title}" required aria-label="Titel">
-            <button type="submit" class="small">Korrigieren &amp; neu suchen</button>
+            <input type="text" name="title" th:value="${title}" required th:aria-label="#{common.title}">
+            <button type="submit" class="small" th:text="#{match.correct.button}">Correct &amp; search again</button>
         </form>
     </details>
 </div>
 
-<!--/* Ein Anbieter: Charts mit neuester Liste und Playlists. v = SiteOverview.SiteView, link = Titel verlinken */-->
+<!--/* One site: charts with latest list and playlist. v = SiteOverview.SiteView, link = link the heading */-->
 <section th:fragment="siteBlock(v, link)" class="site-block">
     <h2>
         <a th:if="${link}" th:href="@{/sites/{id}(id=${v.site().id()})}" th:text="${v.site().name()}">Bluegrass Today</a>
         <span th:unless="${link}" th:text="${v.site().name()}">Bluegrass Today</span>
-        <a th:href="${v.site().url()}" target="_blank" rel="noopener" class="detail" title="Website des Anbieters">↗</a>
+        <a th:href="${v.site().url()}" target="_blank" rel="noopener" class="detail" th:title="#{site.website}">↗</a>
     </h2>
     <table class="data">
         <thead>
         <tr>
-            <th>Chart</th>
-            <th>Genres</th>
-            <th>Neueste Liste</th>
-            <th class="num">Einträge</th>
-            <th>Playlist</th>
+            <th th:text="#{common.chart}">Chart</th>
+            <th th:text="#{site.genres}">Genres</th>
+            <th th:text="#{site.latestList}">Latest list</th>
+            <th class="num" th:text="#{common.entries}">Entries</th>
+            <th th:text="#{common.playlist}">Playlist</th>
         </tr>
         </thead>
         <tbody>
@@ -80,17 +80,17 @@
             <td>
                 <a th:if="${r.latest() != null}" th:href="@{/lists/{id}(id=${r.latest().id()})}"
                    th:text="${r.latest().chartDateDisplay()}">27.11.2026</a>
-                <span th:if="${r.latest() == null}" class="muted">noch keine</span>
+                <span th:if="${r.latest() == null}" class="muted" th:text="#{site.noListYet}">none yet</span>
             </td>
             <td class="num" th:text="${r.latest() != null ? r.latest().entryCount() : '–'}">50</td>
             <td>
                 <th:block th:if="${t != null}">
                     <a th:if="${t.url()}" th:href="${t.url()}" target="_blank" rel="noopener"
-                       th:text="${t.trackCount() != null ? t.trackCount() + ' Songs ↗' : 'öffnen ↗'}">47 Songs ↗</a>
-                    <span th:unless="${t.url()}" class="muted">noch nicht angelegt</span>
-                    <span th:unless="${t.enabled()}" class="muted">(deaktiviert)</span>
+                       th:text="${t.trackCount() != null} ? #{playlist.songsLink(${t.trackCount()})} : #{playlist.open}">47 songs ↗</a>
+                    <span th:unless="${t.url()}" class="muted" th:text="#{playlist.notCreated}">not created yet</span>
+                    <span th:unless="${t.enabled()}" class="muted" th:text="#{playlist.disabledParen}">(disabled)</span>
                     <span th:if="${t.lastWrittenAt() != null}" class="detail"
-                          th:text="'geschrieben ' + ${t.lastWrittenDisplay()}"></span>
+                          th:text="#{playlist.writtenAt(${t.lastWrittenDisplay()})}"></span>
                 </th:block>
                 <span th:if="${t == null}" class="muted">–</span>
             </td>
@@ -102,21 +102,21 @@
 <table th:fragment="listTable(rows)" class="data">
     <thead>
     <tr>
-        <th>Chart-Datum</th>
-        <th>Titel</th>
-        <th class="num">Einträge</th>
-        <th>Gescrapt</th>
+        <th th:text="#{list.chartDate}">Chart date</th>
+        <th th:text="#{common.title}">Title</th>
+        <th class="num" th:text="#{common.entries}">Entries</th>
+        <th th:text="#{list.scraped}">Scraped</th>
     </tr>
     </thead>
     <tbody>
     <tr th:each="l : ${rows}">
         <td th:text="${l.chartDateDisplay()}">27.11.2026</td>
-        <td><a th:href="@{/lists/{id}(id=${l.id()})}" th:text="${l.title()}">Titel</a></td>
+        <td><a th:href="@{/lists/{id}(id=${l.id()})}" th:text="${l.title()}">Title</a></td>
         <td class="num" th:text="${l.entryCount()}">30</td>
         <td class="muted" th:text="${l.scrapedAtDisplay()}">02.12.2026 18:00</td>
     </tr>
     <tr th:if="${#lists.isEmpty(rows)}">
-        <td colspan="4" class="muted">Noch keine Listen.</td>
+        <td colspan="4" class="muted" th:text="#{list.none}">No lists yet.</td>
     </tr>
     </tbody>
 </table>

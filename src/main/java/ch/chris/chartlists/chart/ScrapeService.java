@@ -62,17 +62,17 @@ public class ScrapeService {
     @Transactional
     public ScrapeResult scrape(String chartCode) {
         Chart chart = charts.findByCode(chartCode)
-                .orElseThrow(() -> new IllegalArgumentException("Unbekannter Chart: " + chartCode));
+                .orElseThrow(() -> new IllegalArgumentException("Unknown chart: " + chartCode));
         ChartParser parser = Optional.ofNullable(parsers.get(chart.parser()))
-                .orElseThrow(() -> new IllegalStateException("Kein Parser fuer Typ " + chart.parser()));
+                .orElseThrow(() -> new IllegalStateException("No parser for type " + chart.parser()));
 
         String html = fetcher.fetch(chart.url());
         ParsedChart parsed = parser.parse(html);
 
         int count = parsed.entries().size();
         if (count < chart.minEntries()) {
-            throw new ChartParseException("Nur " + count + " Eintraege gefunden (erwartet mind. "
-                    + chart.minEntries() + ") - Layout geaendert? Nichts gespeichert.");
+            throw new ChartParseException("Only " + count + " entries found (expected at least "
+                    + chart.minEntries() + ") - layout changed? Nothing stored.");
         }
 
         Optional<Long> existing = lists.findIdByChartAndDate(chart.id(), parsed.chartDate());

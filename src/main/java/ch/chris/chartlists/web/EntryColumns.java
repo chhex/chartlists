@@ -30,8 +30,8 @@ public record EntryColumns(
         boolean monthly = "MONTHLY".equals(periodicity);
         boolean weekly = periodicity == null || "WEEKLY".equals(periodicity);
         boolean yearly = "YEARLY".equals(periodicity);
-        String current = weekly ? "TW" : monthly ? "TM" : yearly ? "Rang" : "#";
-        String previous = weekly ? "LW" : monthly ? "LM" : "Vorher";
+        String current = weekly ? "TW" : monthly ? "TM" : yearly ? "Rank" : "#";
+        String previous = weekly ? "LW" : monthly ? "LM" : "Previous";
 
         Set<String> keys = new LinkedHashSet<>();
         entries.forEach(e -> keys.addAll(e.extra().keySet()));

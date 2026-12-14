@@ -52,7 +52,7 @@ class EntryColumnsTest {
         assertThat(c.showPrevious()).isTrue();
         assertThat(c.showSpins()).isFalse();
         assertThat(headers(c.rankExtras())).containsExactly("");                    // Trend, ohne Titel
-        assertThat(headers(c.spinExtras())).containsExactly("Sub-Genre", "Suche als");
+        assertThat(headers(c.spinExtras())).containsExactly("Sub-Genre", "Searched as");
     }
 
     @Test

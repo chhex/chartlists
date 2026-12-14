@@ -47,12 +47,12 @@ public class PlaylistOwnership {
         Target t = target(targetId);
         SpotifyAccount account = account(newAccountId);
         if (Objects.equals(t.accountId(), newAccountId) && t.externalId() != null) {
-            return new Result(true, t.chartName() + ": gehört bereits " + account.displayNameOrId() + ".");
+            return new Result(true, t.chartName() + ": already belongs to " + account.displayNameOrId() + ".");
         }
         String removed = removeOld ? removeOld(t, null) : "";
         repo.assign(targetId, newAccountId, null);
         log.info("Playlist {} reassigned to account {}", t.chartName(), account.displayNameOrId());
-        return afterChange(t, account, "neu bei " + account.displayNameOrId(), removed);
+        return afterChange(t, account, "new in account " + account.displayNameOrId(), removed);
     }
 
     public Result adopt(long targetId, String link, long accountId, boolean removeOld) {
@@ -60,22 +60,22 @@ public class PlaylistOwnership {
         SpotifyAccount account = account(accountId);
         String playlistId = SpotifyLinks.playlistId(link).orElse(null);
         if (playlistId == null) {
-            return new Result(false, "Kein Spotify-Playlist-Link erkannt (erwartet: https://open.spotify.com/playlist/…)");
+            return new Result(false, "No Spotify playlist link recognized (expected: https://open.spotify.com/playlist/…)");
         }
         PlaylistInfo info;
         try {
             info = api.playlist(spotify.accessToken(accountId), playlistId);
         } catch (RuntimeException e) {
-            return new Result(false, "Playlist nicht lesbar: " + e.getMessage());
+            return new Result(false, "Playlist not readable: " + e.getMessage());
         }
         if (!account.spotifyUserId().equals(info.ownerId())) {
-            return new Result(false, "„" + info.name() + "“ gehört " + info.ownerId() + ", nicht "
-                    + account.displayNameOrId() + " – nur der Besitzer kann sie ändern.");
+            return new Result(false, "\"" + info.name() + "\" belongs to " + info.ownerId() + ", not "
+                    + account.displayNameOrId() + " – only the owner can change it.");
         }
         String removed = removeOld && !playlistId.equals(t.externalId()) ? removeOld(t, playlistId) : "";
         repo.assign(targetId, accountId, playlistId);
         log.info("Playlist {} adopted: {} of account {}", t.chartName(), playlistId, account.displayNameOrId());
-        return afterChange(t, account, "übernimmt „" + info.name() + "“ von " + account.displayNameOrId(), removed);
+        return afterChange(t, account, "adopts \"" + info.name() + "\" of " + account.displayNameOrId(), removed);
     }
 
     /** Write right away, so the result is visible in Spotify immediately. */
@@ -91,20 +91,20 @@ public class PlaylistOwnership {
         }
         try {
             api.removePlaylistFromLibrary(spotify.accessToken(t.accountId()), t.externalId());
-            return " · alte Playlist bei " + t.accountName() + " entfernt";
+            return " · old playlist of " + t.accountName() + " removed";
         } catch (RuntimeException e) {
             log.warn("Removing old playlist {} of {} failed", t.externalId(), t.accountName(), e);
-            return " · alte Playlist konnte nicht entfernt werden (" + e.getMessage() + ")";
+            return " · old playlist could not be removed (" + e.getMessage() + ")";
         }
     }
 
     private Target target(long targetId) {
         return repo.targetById(targetId)
-                .orElseThrow(() -> new IllegalStateException("Playlist-Ziel " + targetId + " gibt es nicht"));
+                .orElseThrow(() -> new IllegalStateException("Playlist target " + targetId + " does not exist"));
     }
 
     private SpotifyAccount account(long accountId) {
         return spotify.account(accountId)
-                .orElseThrow(() -> new IllegalStateException("Spotify-Konto " + accountId + " gibt es nicht (mehr)"));
+                .orElseThrow(() -> new IllegalStateException("Spotify account " + accountId + " does not exist (any more)"));
     }
 }

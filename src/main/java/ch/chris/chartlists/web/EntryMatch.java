@@ -18,10 +18,10 @@ public record EntryMatch(Level level, SearchRow search, MatchRow match, String t
         }
         return switch (match.status()) {
             case AUTO -> "✔︎ auto";
-            case APPROVED -> "✔︎ bestätigt";
-            case MANUAL_LINK -> "✔︎ Link";
-            case OPEN -> "⏳ offen";
-            case ERROR -> "⚠️ Fehler";
+            case APPROVED -> "✔︎ confirmed";
+            case MANUAL_LINK -> "✔︎ link";
+            case OPEN -> "⏳ open";
+            case ERROR -> "⚠️ error";
         };
     }
 

@@ -83,9 +83,9 @@ class TaskPageIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("Scrape Weekly")))
                 .andExpect(content().string(containsString("Scrape Grassicana")))
                 .andExpect(content().string(containsString("Scrape Gospel")))
-                .andExpect(content().string(containsString("täglich 09:15 + freitags 12–23 Uhr stündlich (:05)")))
+                .andExpect(content().string(containsString("daily 09:15 + Fridays 12–23 hourly (:05)")))
                 .andExpect(content().string(containsString("Scheduler global deaktiviert")))
-                .andExpect(content().string(containsString("noch nie gelaufen")));
+                .andExpect(content().string(containsString("never run")));
     }
 
     @Test
@@ -105,8 +105,8 @@ class TaskPageIT extends AbstractIntegrationTest {
         assertThat(run.get("finished_at")).isNotNull();
 
         mvc.perform(get("/tasks"))
-                .andExpect(content().string(containsString("neue Liste gespeichert")))
-                .andExpect(content().string(containsString("Liste ansehen")));
+                .andExpect(content().string(containsString("new list stored")))
+                .andExpect(content().string(containsString("view list")));
 
         // zweiter Lauf: Duplikat-Schutz
         mvc.perform(post("/tasks/SCRAPE_WEEKLY/run"))
@@ -139,7 +139,7 @@ class TaskPageIT extends AbstractIntegrationTest {
 
         mvc.perform(get("/tasks"))
                 .andExpect(content().string(containsString("Aktivieren")))
-                .andExpect(content().string(containsString("inaktiv")));
+                .andExpect(content().string(containsString("inactive")));
 
         mvc.perform(post("/tasks/SCRAPE_GRASSICANA/enable"))
                 .andExpect(redirectedUrl("/tasks"));
@@ -186,8 +186,8 @@ class TaskPageIT extends AbstractIntegrationTest {
 
         mvc.perform(post("/tasks/SCRAPE_WEEKLY/run")).andExpect(flash().attributeExists("success"));
 
-        assertThat(lastMessage()).contains("Einträgen gespeichert", "Matching: ", " gesucht: 0 sicher",
-                "Playlist Bluegrass Today Weekly: geschrieben, 0 von ");
+        assertThat(lastMessage()).contains("entries stored", "Matching: ", " searched: 0 sure",
+                "Playlist Bluegrass Today Weekly: written, 0 of ");
         verify(api, atLeastOnce()).searchTracks(eq("acc"), anyString(), eq(10));
         verify(api).replacePlaylistItems("acc", "plW", List.of());
     }
@@ -200,7 +200,7 @@ class TaskPageIT extends AbstractIntegrationTest {
 
         mvc.perform(post("/tasks/SCRAPE_WEEKLY/run"));
 
-        assertThat(lastMessage()).contains("Matching: ", " gesucht").doesNotContain("Playlist");
+        assertThat(lastMessage()).contains("Matching: ", " searched").doesNotContain("Playlist");
         verify(api, never()).createPlaylist(anyString(), anyString(), anyString(), anyBoolean());
     }
 
@@ -211,6 +211,6 @@ class TaskPageIT extends AbstractIntegrationTest {
         mvc.perform(post("/tasks/SCRAPE_WEEKLY/run")).andExpect(flash().attributeExists("success"));
 
         assertThat(jdbc.queryForObject("SELECT outcome FROM task_run", String.class)).isEqualTo("CREATED");
-        assertThat(lastMessage()).contains("Matching fehlgeschlagen: Kein Spotify-Konto verbunden");
+        assertThat(lastMessage()).contains("Matching failed: No Spotify account connected");
     }
 }

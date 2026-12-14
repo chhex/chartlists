@@ -38,12 +38,12 @@ public class PlaylistWriter {
     public record ChartResult(String chartName, Outcome outcome, int trackCount, int entryCount, String error) {
         public String text() {
             return chartName + ": " + switch (outcome) {
-                case CREATED -> "neu angelegt, " + trackCount + " von " + entryCount + " Songs";
-                case WRITTEN -> "geschrieben, " + trackCount + " von " + entryCount + " Songs";
-                case UNCHANGED -> "unverändert";
-                case NO_LIST -> "noch keine Liste";
-                case DISABLED -> "deaktiviert";
-                case FAILED -> "Fehler – " + error;
+                case CREATED -> "created, " + trackCount + " of " + entryCount + " songs";
+                case WRITTEN -> "written, " + trackCount + " of " + entryCount + " songs";
+                case UNCHANGED -> "unchanged";
+                case NO_LIST -> "no list yet";
+                case DISABLED -> "disabled";
+                case FAILED -> "error – " + error;
             };
         }
     }
@@ -93,7 +93,7 @@ public class PlaylistWriter {
     public synchronized ChartResult writeChart(long chartId) {
         long serviceId = matchService.spotifyServiceId();
         Target t = repo.target(chartId, serviceId)
-                .orElseThrow(() -> new IllegalStateException("Für diese Chart ist keine Playlist eingerichtet"));
+                .orElseThrow(() -> new IllegalStateException("No playlist is set up for this chart"));
         return write(t, new Tokens(), true);
     }
 
@@ -131,7 +131,7 @@ public class PlaylistWriter {
             }
             if (defaultId == null) {
                 defaultId = spotify.account()
-                        .orElseThrow(() -> new IllegalStateException("Kein Spotify-Konto verbunden")).id();
+                        .orElseThrow(() -> new IllegalStateException("No Spotify account connected")).id();
             }
             return defaultId;
         }
@@ -209,7 +209,7 @@ public class PlaylistWriter {
         String site = site(t.chartUrl());
         String title = list.title() == null || list.title().isBlank() ? t.chartName() : list.title().trim();
         String url = t.chartUrl() == null ? "" : " (" + t.chartUrl().replaceFirst("^https?://(www\\.)?", "") + ")";
-        String tail = " · inoffiziell, automatisch erstellt · " + trackCount + " von " + list.entryCount() + " Songs";
+        String tail = " · unofficial, generated automatically · " + trackCount + " of " + list.entryCount() + " songs";
         String head = (site == null ? "" : site + " · ") + title;
         String d = head + url + tail;
         if (d.length() > MAX_DESCRIPTION) {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${list.title()})}"></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
@@ -9,58 +9,57 @@
     </p>
     <h2 th:text="${list.title()}">Bluegrass Today Weekly – 27.11.2026</h2>
     <p class="muted">
-        <span th:text="${list.entryCount()} + ' Einträge'">30 Einträge</span> ·
-        gescrapt
-        <span th:text="${list.scrapedAtDisplay()}">02.12.2026</span>
+        <span th:text="#{list.entriesCount(${list.entryCount()})}">30 entries</span> ·
+        <span th:text="#{list.scrapedAt(${list.scrapedAtDisplay()})}">scraped 02.12.2026</span>
     </p>
 
     <div th:replace="~{fragments :: flash}"></div>
 
     <div class="match-summary">
         <strong>Spotify:</strong>
-        <span th:text="'🟢 ' + ${countSure} + ' sicher'">🟢 20 sicher</span> ·
-        <span th:text="'🟡 ' + ${countUncertain} + ' unsicher'">🟡 5</span> ·
-        <span th:text="'🔴 ' + ${countNone} + ' nichts'">🔴 2</span> ·
-        <span th:text="'– ' + ${countNotSearched} + ' nicht gesucht'">– 0</span>
-        <span class="muted" th:text="'(Schwellen: sicher ≥ ' + ${thresholdSure} + ', unsicher ≥ ' + ${thresholdUncertain} + ')'"></span>
+        <span th:text="#{list.countSure(${countSure})}">🟢 20 sure</span> ·
+        <span th:text="#{list.countUncertain(${countUncertain})}">🟡 5 uncertain</span> ·
+        <span th:text="#{list.countNone(${countNone})}">🔴 2 nothing</span> ·
+        <span th:text="#{list.countNotSearched(${countNotSearched})}">– 0 not searched</span>
+        <span class="muted" th:text="#{list.thresholds(${thresholdSure}, ${thresholdUncertain})}"></span>
         <form th:if="${spotifyConnected}" th:action="@{/lists/{id}/match(id=${list.id()})}" method="post" class="inline">
-            <button type="submit" class="secondary">Diese Liste (neu) suchen</button>
+            <button type="submit" class="secondary" th:text="#{list.search}">Search this list (again)</button>
         </form>
-        <a th:unless="${spotifyConnected}" th:href="@{/spotify}">Spotify verbinden, um zu suchen &rarr;</a>
+        <a th:unless="${spotifyConnected}" th:href="@{/spotify}" th:text="#{list.connectToSearch}">Connect Spotify to search →</a>
     </div>
 
     <div class="match-summary">
-        <strong>Für Playlist:</strong>
-        <span th:text="'✔︎ ' + ${countAuto} + ' auto'">✔︎ 45 auto</span> ·
-        <span th:text="'✔︎ ' + ${countConfirmed} + ' bestätigt'">✔︎ 1 bestätigt</span> ·
-        <span th:text="'⏳ ' + ${countOpen} + ' offen'">⏳ 2 offen</span>
+        <strong th:text="#{list.forPlaylist}">For playlist:</strong>
+        <span th:text="#{list.countAuto(${countAuto})}">✔︎ 45 auto</span> ·
+        <span th:text="#{list.countConfirmed(${countConfirmed})}">✔︎ 1 confirmed</span> ·
+        <span th:text="#{list.countOpen(${countOpen})}">⏳ 2 open</span>
     </div>
 
     <div class="match-summary" th:if="${playlist != null}">
-        <strong>Playlist:</strong>
-        <a th:if="${playlist.url()}" th:href="${playlist.url()}" target="_blank" rel="noopener">auf Spotify öffnen ↗</a>
-        <span th:if="${playlist.accountName() != null}" class="muted" th:text="'bei ' + ${playlist.accountName()}">bei Chris</span>
+        <strong th:text="#{list.playlistLabel}">Playlist:</strong>
+        <a th:if="${playlist.url()}" th:href="${playlist.url()}" target="_blank" rel="noopener" th:text="#{playlist.openOnSpotify}">open on Spotify ↗</a>
+        <span th:if="${playlist.accountName() != null}" class="muted" th:text="#{playlist.ownedBy(${playlist.accountName()})}">owned by Chris</span>
         <span th:if="${playlist.lastWrittenAt() != null}" class="muted"
-              th:text="'zuletzt geschrieben ' + ${playlist.lastWrittenDisplay()} + ', ' + ${playlist.trackCount()} + ' Songs'"></span>
-        <span th:if="${playlist.lastWrittenAt() == null}" class="muted">noch nie geschrieben</span>
+              th:text="#{playlist.lastWritten(${playlist.lastWrittenDisplay()}, ${playlist.trackCount()})}"></span>
+        <span th:if="${playlist.lastWrittenAt() == null}" class="muted" th:text="#{playlist.neverWritten}">never written</span>
         <form th:if="${isCurrentList and spotifyConnected}" th:action="@{/lists/{id}/playlist(id=${list.id()})}"
               method="post" class="inline">
-            <button type="submit" class="secondary">Jetzt in Playlist schreiben</button>
+            <button type="submit" class="secondary" th:text="#{playlist.writeNow}">Write playlist now</button>
         </form>
-        <span th:unless="${isCurrentList}" class="muted">(ältere Liste – die Playlist zeigt die aktuelle)</span>
+        <span th:unless="${isCurrentList}" class="muted" th:text="#{playlist.olderList}">(older list)</span>
     </div>
 
     <table class="data chart">
         <thead>
         <tr>
-            <th class="num" title="Rang dieser Periode" th:text="${cols.currentHeader()}">TW</th>
-            <th th:if="${cols.showPrevious()}" class="num" title="Rang der Vorperiode"
+            <th class="num" th:title="#{list.col.current}" th:text="${cols.currentHeader()}">TW</th>
+            <th th:if="${cols.showPrevious()}" class="num" th:title="#{list.col.previous}"
                 th:text="${cols.previousHeader()}">LW</th>
             <th th:each="c : ${cols.rankExtras()}" class="num" th:title="${c.title()}" th:text="${c.header()}">2W</th>
-            <th>Artist / Titel</th>
-            <th th:if="${cols.showSpins()}" class="num" title="Spins dieser Periode">Spins</th>
+            <th th:text="#{list.col.artistTitle}">Artist / Title</th>
+            <th th:if="${cols.showSpins()}" class="num" th:title="#{list.col.spins.title}" th:text="#{list.col.spins}">Spins</th>
             <th th:each="c : ${cols.spinExtras()}" class="num" th:title="${c.title()}" th:text="${c.header()}">Total</th>
-            <th>Spotify (bester Treffer)</th>
+            <th th:text="#{list.col.spotify}">Spotify (best match)</th>
         </tr>
         </thead>
         <tbody>
@@ -91,35 +90,34 @@
                                 Authentic Unlimited · Album 2026
                             </div>
                         </div>
-                        <div th:if="${b == null and m.search() != null and m.search().errorMessage() == null}" class="match-none">
-                            🔴 nichts gefunden
-                        </div>
+                        <div th:if="${b == null and m.search() != null and m.search().errorMessage() == null}" class="match-none"
+                             th:text="#{match.nothingFound}">🔴 nothing found</div>
                         <div th:if="${m.search() != null and m.search().errorMessage() != null}" class="match-none"
-                             th:text="'⚠️ ' + ${m.search().errorMessage()}">Fehler</div>
-                        <div th:if="${m.search() == null}" class="muted">noch nicht gesucht</div>
+                             th:text="'⚠️ ' + ${m.search().errorMessage()}">error</div>
+                        <div th:if="${m.search() == null}" class="muted" th:text="#{match.notSearched}">not searched yet</div>
                     </th:block>
                     <div th:if="${m.statusLabel() != null}">
                         <span th:class="${m.statusCss()}" th:text="${m.statusLabel()}">✔︎ auto</span>
                         <a th:if="${m.matchDiffersFromBest()}" th:href="${m.url(m.match().externalId())}"
-                           target="_blank" rel="noopener" class="detail">gültiger Match ↗</a>
+                           target="_blank" rel="noopener" class="detail" th:text="#{match.validMatch}">valid match ↗</a>
                     </div>
                     <div th:if="${e.skipped()}" class="detail">
-                        ❌ diese Woche ausgelassen
+                        <span th:text="#{list.skipped}">❌ skipped this week</span>
                         <form th:action="@{/entries/{id}/unskip(id=${e.id()})}" method="post" class="inline">
                             <input type="hidden" name="back" th:value="'/lists/' + ${list.id()} + '#e' + ${e.id()}">
-                            <button type="submit" class="secondary small">wieder in Queue</button>
+                            <button type="submit" class="secondary small" th:text="#{list.unskip}">back to queue</button>
                         </form>
                     </div>
                     <details th:if="${m.match() != null}">
-                        <summary class="detail" th:text="${m.others().size()} + ' weitere · Suche: ' + ${m.search() != null ? m.search().searchTerm() : '–'} + ' · bearbeiten'">
-                            3 weitere · bearbeiten
+                        <summary class="detail" th:text="#{list.editSummary(${m.others().size()}, ${m.search() != null ? m.search().searchTerm() : '–'})}">
+                            3 more · edit
                         </summary>
                         <div th:replace="~{fragments :: matchActions(${m}, ${e.searchBasisId()}, ${m.match().searchArtist()}, ${m.match().searchTitle()}, ${'/lists/' + list.id() + '#e' + e.id()})}"></div>
                         <form th:if="${m.match().status().name() != 'OPEN'}"
                               th:action="@{/matches/{b}/reset(b=${e.searchBasisId()})}" method="post" class="row">
                             <input type="hidden" name="back" th:value="'/lists/' + ${list.id()} + '#e' + ${e.id()}">
                             <button type="submit" class="secondary small"
-                                    title="Match verwerfen, Song wartet wieder in der Queue">↩️ Zurücksetzen</button>
+                                    th:title="#{match.reset.title}" th:text="#{match.reset}">↩️ Reset</button>
                         </form>
                     </details>
                 </th:block>
@@ -127,13 +125,13 @@
         </tr>
         </tbody>
     </table>
-    <p class="muted">D = Debut · R = Reentry · * = Tie (wie auf der Quelle)</p>
+    <p class="muted" th:text="#{list.legend}">D = debut · R = re-entry · * = tie</p>
 
     <form th:if="${allowDelete}" class="danger-zone"
           th:action="@{/lists/{id}/delete(id=${list.id()})}" method="post"
-          onsubmit="return confirm('Diese Liste samt allen Einträgen wirklich löschen?');">
-        <button type="submit" class="danger">Liste löschen</button>
-        <span class="muted">Nur für die Entwicklungsphase (abschaltbar mit ALLOW_DELETE=false).</span>
+          th:data-confirm="#{list.delete.confirm}" onsubmit="return confirm(this.dataset.confirm);">
+        <button type="submit" class="danger" th:text="#{list.delete}">Delete list</button>
+        <span class="muted" th:text="#{list.delete.note}">Development only.</span>
     </form>
 </main>
 </body>

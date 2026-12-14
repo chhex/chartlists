@@ -67,7 +67,7 @@ public class ListController {
     @GetMapping("/lists/{id}")
     public String detail(@PathVariable long id, Model model) {
         ChartList list = lists.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liste " + id + " nicht gefunden"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "List " + id + " not found"));
         List<ChartEntry> entries = lists.findEntries(id);
         model.addAttribute("list", list);
         model.addAttribute("activeSiteId", list.siteId());
@@ -97,12 +97,12 @@ public class ListController {
     @PostMapping("/lists/{id}/playlist")
     public String writePlaylist(@PathVariable long id, RedirectAttributes redirect) {
         ChartList list = lists.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Liste " + id + " nicht gefunden"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "List " + id + " not found"));
         boolean current = list.chartId() != null && playlists.currentList(list.chartId())
                 .map(c -> c.id() == id).orElse(false);
         if (!current) {
             redirect.addFlashAttribute("error",
-                    "Nur die aktuelle Liste einer Chart wird in die Playlist geschrieben – sonst würde die Playlist zurückgedreht.");
+                    "Only the current list of a chart is written to the playlist – otherwise the playlist would go back in time.");
             return "redirect:/lists/" + id;
         }
         try {
@@ -111,7 +111,7 @@ public class ListController {
                     "Playlist " + r.text());
         } catch (Exception e) {
             log.warn("Playlist fuer Liste {} schreiben fehlgeschlagen", id, e);
-            redirect.addFlashAttribute("error", "Playlist schreiben fehlgeschlagen: " + e.getMessage());
+            redirect.addFlashAttribute("error", "Writing the playlist failed: " + e.getMessage());
         }
         return "redirect:/lists/" + id;
     }
@@ -124,7 +124,7 @@ public class ListController {
             redirect.addFlashAttribute("success", "Matching: " + s.text());
         } catch (Exception e) {
             log.warn("Matching fuer Liste {} fehlgeschlagen", id, e);
-            redirect.addFlashAttribute("error", "Matching fehlgeschlagen: " + e.getMessage());
+            redirect.addFlashAttribute("error", "Matching failed: " + e.getMessage());
         }
         return "redirect:/lists/" + id;
     }
@@ -176,14 +176,14 @@ public class ListController {
     @PostMapping("/lists/{id}/delete")
     public String delete(@PathVariable long id, RedirectAttributes redirect) {
         if (!allowDelete) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Löschen ist deaktiviert");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Deleting is disabled");
         }
-        String title = lists.findById(id).map(ChartList::title).orElse("Liste " + id);
+        String title = lists.findById(id).map(ChartList::title).orElse("List " + id);
         if (lists.delete(id)) {
             log.info("Liste '{}' (id={}) geloescht", title, id);
-            redirect.addFlashAttribute("success", "„" + title + "“ gelöscht.");
+            redirect.addFlashAttribute("success", "\"" + title + "\" deleted.");
         } else {
-            redirect.addFlashAttribute("info", "Liste " + id + " gab es nicht (mehr).");
+            redirect.addFlashAttribute("info", "List " + id + " did not exist (any more).");
         }
         return "redirect:/";
     }

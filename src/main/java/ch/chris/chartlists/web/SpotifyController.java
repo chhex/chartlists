@@ -66,7 +66,7 @@ public class SpotifyController {
     public String connect(HttpSession session, RedirectAttributes redirect) {
         if (!spotify.configured()) {
             redirect.addFlashAttribute("error",
-                    "Spotify nicht konfiguriert: SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET fehlen in der .env.");
+                    "Spotify not configured: SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET missing in the .env.");
             return "redirect:/spotify";
         }
         String state = SpotifyService.newState();
@@ -93,25 +93,25 @@ public class SpotifyController {
         }
 
         if (error != null) {
-            redirect.addFlashAttribute("error", "Spotify hat die Verbindung abgelehnt: " + error);
+            redirect.addFlashAttribute("error", "Spotify refused the connection: " + error);
             return "redirect:/spotify";
         }
         if (expected == null || !expected.equals(state)) {
             redirect.addFlashAttribute("error",
-                    "Ungültiger oder abgelaufener Verbindungsversuch (state passt nicht) – bitte nochmals verbinden.");
+                    "Invalid or expired connection attempt (state does not match) – please connect again.");
             return "redirect:/spotify";
         }
         if (code == null || code.isBlank()) {
-            redirect.addFlashAttribute("error", "Spotify hat keinen Code geliefert.");
+            redirect.addFlashAttribute("error", "Spotify did not return a code.");
             return "redirect:/spotify";
         }
         try {
             SpotifyAccount account = spotify.connect(code);
-            redirect.addFlashAttribute("success", "Mit Spotify verbunden als " + account.displayNameOrId()
-                    + (account.isDefault() ? " (Standardkonto)." : "."));
+            redirect.addFlashAttribute("success", "Connected to Spotify as " + account.displayNameOrId()
+                    + (account.isDefault() ? " (default account)." : "."));
         } catch (Exception e) {
             log.warn("Spotify connect failed", e);
-            redirect.addFlashAttribute("error", "Verbinden fehlgeschlagen: " + e.getMessage());
+            redirect.addFlashAttribute("error", "Connecting failed: " + e.getMessage());
         }
         return "redirect:/spotify";
     }
@@ -120,11 +120,11 @@ public class SpotifyController {
     public String testPlaylist(@PathVariable long id, RedirectAttributes redirect) {
         try {
             CreatedPlaylist p = spotify.createTestPlaylist(id);
-            redirect.addFlashAttribute("success", "Testplaylist „" + p.name() + "“ angelegt.");
+            redirect.addFlashAttribute("success", "Test playlist \"" + p.name() + "\" created.");
             redirect.addFlashAttribute("playlistUrl", p.url());
         } catch (Exception e) {
             log.warn("Test playlist failed", e);
-            redirect.addFlashAttribute("error", "Testplaylist fehlgeschlagen: " + e.getMessage());
+            redirect.addFlashAttribute("error", "Test playlist failed: " + e.getMessage());
         }
         return "redirect:/spotify";
     }
@@ -133,7 +133,7 @@ public class SpotifyController {
     public String setDefault(@PathVariable long id, RedirectAttributes redirect) {
         try {
             spotify.setDefault(id);
-            redirect.addFlashAttribute("success", "Standardkonto geändert.");
+            redirect.addFlashAttribute("success", "Default account changed.");
         } catch (Exception e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -144,7 +144,7 @@ public class SpotifyController {
     public String disconnect(@PathVariable long id, RedirectAttributes redirect) {
         try {
             SpotifyAccount a = spotify.disconnect(id);
-            redirect.addFlashAttribute("info", a.displayNameOrId() + " getrennt (Tokens gelöscht).");
+            redirect.addFlashAttribute("info", a.displayNameOrId() + " disconnected (tokens deleted).");
         } catch (Exception e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -155,7 +155,7 @@ public class SpotifyController {
     @PostMapping("/spotify/invitations")
     public String invite(@RequestParam String note, RedirectAttributes redirect) {
         if (note == null || note.isBlank()) {
-            redirect.addFlashAttribute("error", "Bitte angeben, für wen die Einladung ist.");
+            redirect.addFlashAttribute("error", "Please say who the invitation is for.");
             return "redirect:/spotify";
         }
         String token = SpotifyService.newState();
@@ -163,8 +163,8 @@ public class SpotifyController {
         invitations.create(token, note.trim(), expires);
         String link = spotify.baseUrl() + "/invite/" + token;
         log.info("Invitation created for '{}'", note.trim());
-        redirect.addFlashAttribute("success", "Einladung für „" + note.trim() + "“ erstellt – Link jetzt kopieren, "
-                + "er wird nur einmal angezeigt.");
+        redirect.addFlashAttribute("success", "Invitation for \"" + note.trim() + "\" created – copy the link now, "
+                + "it is shown only once.");
         redirect.addFlashAttribute("inviteLink", link);
         return "redirect:/spotify";
     }
@@ -173,7 +173,7 @@ public class SpotifyController {
     public String deleteInvitation(@PathVariable long id, RedirectAttributes redirect) {
         String note = invitations.findById(id).map(Invitation::note).orElse("?");
         invitations.delete(id);
-        redirect.addFlashAttribute("info", "Einladung für „" + note + "“ gelöscht.");
+        redirect.addFlashAttribute("info", "Invitation for \"" + note + "\" deleted.");
         return "redirect:/spotify";
     }
 
