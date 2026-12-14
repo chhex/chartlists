@@ -143,7 +143,7 @@ class QueueIT extends AbstractIntegrationTest {
 
         assertThat(matchStatus("nowhere song")).isEqualTo("APPROVED");
         assertThat(matchExternalId("nowhere song")).isEqualTo("n1");
-        mvc.perform(get("/queue")).andExpect(content().string(containsString("Nichts offen")));
+        mvc.perform(get("/queue")).andExpect(content().string(containsString("Nothing open")));
     }
 
     @Test
@@ -192,13 +192,13 @@ class QueueIT extends AbstractIntegrationTest {
     @Test
     void skipThisWeekAndUndo() throws Exception {
         mvc.perform(post("/queue/{b}/skip", basisId("nowhere song")))
-                .andExpect(flash().attribute("info", containsString("2 Einträge")));
-        mvc.perform(get("/queue")).andExpect(content().string(containsString("Nichts offen")));
+                .andExpect(flash().attribute("info", containsString("2 entries")));
+        mvc.perform(get("/queue")).andExpect(content().string(containsString("Nothing open")));
         assertThat(matchStatus("nowhere song")).isEqualTo("OPEN");   // Entscheid unveraendert
 
         long entryId = jdbc.queryForObject(
                 "SELECT ID FROM CHART_ENTRY WHERE CHART_LIST_ID = ? AND SONG_TITLE = 'Nowhere Song'", Long.class, gospelId);
-        mvc.perform(get("/lists/{id}", gospelId)).andExpect(content().string(containsString("diese Woche ausgelassen")));
+        mvc.perform(get("/lists/{id}", gospelId)).andExpect(content().string(containsString("skipped this week")));
         mvc.perform(post("/entries/{id}/unskip", entryId).param("back", "/lists/" + gospelId + "#e" + entryId))
                 .andExpect(redirectedUrl("/lists/" + gospelId + "#e" + entryId));
         mvc.perform(get("/queue")).andExpect(content().string(containsString("Bluegrass Today Gospel #5")));
@@ -217,9 +217,9 @@ class QueueIT extends AbstractIntegrationTest {
     @Test
     void listDetailOffersActions() throws Exception {
         mvc.perform(get("/lists/{id}", weeklyId))
-                .andExpect(content().string(containsString("Korrigieren &amp; neu suchen")))
-                .andExpect(content().string(containsString("↩️ Zurücksetzen")))
-                .andExpect(content().string(containsString("✏️ Link übernehmen")));
+                .andExpect(content().string(containsString("Correct &amp; search again")))
+                .andExpect(content().string(containsString("↩️ Reset")))
+                .andExpect(content().string(containsString("✏️ Use link")));
     }
 
     @Test

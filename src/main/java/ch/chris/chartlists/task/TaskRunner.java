@@ -28,7 +28,7 @@ public class TaskRunner {
     public record RunResult(boolean busy, String outcome, String message, Long chartListId) {
 
         static RunResult alreadyRunning() {
-            return new RunResult(true, null, "Läuft bereits", null);
+            return new RunResult(true, null, "Already running", null);
         }
 
         public boolean failed() {
@@ -61,10 +61,10 @@ public class TaskRunner {
         StringBuilder sb = new StringBuilder();
         try {
             MatchService.Summary m = matchService.run(listId, false);
-            sb.append(" Matching: ").append(m.searched() == 0 ? "nichts zu suchen" : m.text()).append('.');
+            sb.append(" Matching: ").append(m.searched() == 0 ? "nothing to search" : m.text()).append('.');
         } catch (Exception e) {
             log.warn("Matching after new list {} failed", listId, e);
-            sb.append(" Matching fehlgeschlagen: ").append(e.getMessage()).append('.');
+            sb.append(" Matching failed: ").append(e.getMessage()).append('.');
         }
         try {
             playlistRepository.chartIdOfList(listId)
@@ -72,14 +72,14 @@ public class TaskRunner {
                     .ifPresent(p -> sb.append(" Playlist ").append(p.text()).append('.'));
         } catch (Exception e) {
             log.warn("Writing playlist after new list {} failed", listId, e);
-            sb.append(" Playlist fehlgeschlagen: ").append(e.getMessage()).append('.');
+            sb.append(" Playlist failed: ").append(e.getMessage()).append('.');
         }
         return sb.toString();
     }
 
     public RunResult run(String code, TaskTrigger trigger) {
         ScheduledTask task = tasks.findByCode(code)
-                .orElseThrow(() -> new IllegalArgumentException("Unbekannter Task: " + code));
+                .orElseThrow(() -> new IllegalArgumentException("Unknown task: " + code));
 
         if (!running.add(code)) {
             log.info("Task {} ({}) uebersprungen: laeuft bereits", code, trigger);
@@ -97,22 +97,22 @@ public class TaskRunner {
                     listId = r.listId();
                     String date = DATE.format(r.chartDate());
                     message = switch (r.outcome()) {
-                        case CREATED -> "Liste vom " + date + " mit " + r.entryCount() + " Einträgen gespeichert."
+                        case CREATED -> "List of " + date + " with " + r.entryCount() + " entries stored."
                                 + afterNewList(r.listId());
-                        case ALREADY_EXISTS -> "Liste vom " + date + " ist bereits vorhanden – nichts gespeichert.";
+                        case ALREADY_EXISTS -> "List of " + date + " already exists – nothing stored.";
                     };
                 }
                 case "MATCH" -> {
                     MatchService.Summary m = matchService.run(null, false);
                     outcome = "DONE";
-                    message = m.searched() == 0 ? "Nichts zu suchen – alle Suchbasen bereits gesucht." : m.text();
+                    message = m.searched() == 0 ? "Nothing to search – all search bases searched already." : m.text();
                 }
                 case "PLAYLIST" -> {
                     PlaylistWriter.Summary p = playlistWriter.writeAll();
                     outcome = p.failed() ? "FAILED" : "DONE";
                     message = p.text();
                 }
-                default -> throw new IllegalStateException("Unbekannter Task-Typ: " + task.taskType());
+                default -> throw new IllegalStateException("Unknown task type: " + task.taskType());
             }
             log.info("Task {} ({}): {} – {}", code, trigger, outcome, message);
         } catch (Exception e) {

@@ -10,22 +10,22 @@ import java.util.Optional;
 public enum ExtraField {
 
     // Bluegrass Today
-    TWO_WEEKS_AGO_RANK("twoWeeksAgoRank", "2W", "Rang vor 2 Wochen", Placement.RANKS, true),
-    SPINS_LW("spinsLw", "LW", "Spins Vorperiode", Placement.SPINS, true),
-    SPINS_2W("spins2w", "2W", "Spins vor 2 Perioden", Placement.SPINS, true),
+    TWO_WEEKS_AGO_RANK("twoWeeksAgoRank", "2W", "Rank 2 weeks ago", Placement.RANKS, true),
+    SPINS_LW("spinsLw", "LW", "Spins previous period", Placement.SPINS, true),
+    SPINS_2W("spins2w", "2W", "Spins 2 periods ago", Placement.SPINS, true),
     SPINS_TOTAL("spinsTotal", "Total", "Spins total", Placement.SPINS, false),
 
     // Roots Music Report
-    TREND("trend", "", "Trend gegenüber Vorwoche (▲ ▼ = NEW)", Placement.RANKS, false),
-    SUB_GENRE("subGenre", "Sub-Genre", "Sub-Genre laut Quelle", Placement.SPINS, true),
+    TREND("trend", "", "Trend vs. previous week (▲ ▼ = NEW)", Placement.RANKS, false),
+    SUB_GENRE("subGenre", "Sub-Genre", "Sub-genre according to the source", Placement.SPINS, true),
     /** Vollerer Artist-Name fuer die Suche (aus dem Link der Quelle), nur wenn der angezeigte gekuerzt ist. */
-    SEARCH_ARTIST("searchArtist", "Suche als", "Artist-Name für die Spotify-Suche", Placement.SPINS, true),
+    SEARCH_ARTIST("searchArtist", "Searched as", "Artist name used for the Spotify search", Placement.SPINS, true),
 
     // Bluegrass Unlimited
-    MONTHS_ON_CHART("monthsOnChart", "Monate", "Monate in der Chart", Placement.SPINS, true),
+    MONTHS_ON_CHART("monthsOnChart", "Months", "Months on the chart", Placement.SPINS, true),
 
     // Monitor Latino
-    IMPRESSIONS("impressions", "Impr.", "Impressionen (Monitor Latino)", Placement.SPINS, false);
+    IMPRESSIONS("impressions", "Impr.", "Impressions (Monitor Latino)", Placement.SPINS, false);
 
     /** Spaltengruppe: neben den Rängen (vor Artist/Titel) oder neben den Spins (danach). */
     public enum Placement { RANKS, SPINS }

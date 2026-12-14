@@ -168,7 +168,7 @@ class ScrapeServiceIT extends AbstractIntegrationTest {
 
         assertThatThrownBy(() -> scrapeService.scrape("BGT_WEEKLY"))
                 .isInstanceOf(ChartParseException.class)
-                .hasMessageContaining("Nur 1 Eintraege");
+                .hasMessageContaining("Only 1 entries");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM chart_list", Integer.class)).isZero();
     }
 

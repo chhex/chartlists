@@ -54,9 +54,9 @@ class ListDeleteIT extends AbstractIntegrationTest {
     void detailShowsDeleteButton() throws Exception {
         mvc.perform(get("/lists/{id}", listId))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Liste löschen")))
+                .andExpect(content().string(containsString("Delete list")))
                 // Spalte aus EXTRA erscheint, weil ein Eintrag einen Wert hat; Total fehlt, weil keiner einen hat
-                .andExpect(content().string(containsString("title=\"Rang vor 2 Wochen\">2W</th>")))
+                .andExpect(content().string(containsString("title=\"Rank 2 weeks ago\">2W</th>")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("title=\"Spins total\""))));
     }
 

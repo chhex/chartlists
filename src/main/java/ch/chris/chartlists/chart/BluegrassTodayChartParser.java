@@ -63,7 +63,7 @@ public class BluegrassTodayChartParser implements ChartParser {
 
         Element table = doc.selectFirst("div.bgt-chart table");
         if (table == null) {
-            throw new ChartParseException("Keine Chart-Tabelle (div.bgt-chart table) gefunden");
+            throw new ChartParseException("No chart table (div.bgt-chart table) found");
         }
 
         boolean monthly = doc.selectFirst("div.bgt-chart.bgt-chart--monthly") != null;
@@ -83,7 +83,7 @@ public class BluegrassTodayChartParser implements ChartParser {
         }
 
         if (entries.isEmpty()) {
-            throw new ChartParseException("Chart-Tabelle gefunden, aber keine Eintraege");
+            throw new ChartParseException("Chart table found, but no entries");
         }
         return new ParsedChart(chartDate, List.copyOf(entries));
     }
@@ -93,13 +93,13 @@ public class BluegrassTodayChartParser implements ChartParser {
         String text = heading != null ? heading.text() : "";
         Matcher m = POSTED.matcher(text);
         if (!m.find()) {
-            throw new ChartParseException("Chart-Datum ('Posted ...') nicht gefunden in: '" + text + "'");
+            throw new ChartParseException("Chart date ('Posted ...') not found in: '" + text + "'");
         }
         String dateText = m.group(1).replaceAll("\\s+", " ");
         try {
             return LocalDate.parse(dateText, POSTED_DATE);
         } catch (DateTimeParseException e) {
-            throw new ChartParseException("Chart-Datum nicht lesbar: '" + dateText + "'", e);
+            throw new ChartParseException("Chart date not readable: '" + dateText + "'", e);
         }
     }
 
@@ -112,7 +112,7 @@ public class BluegrassTodayChartParser implements ChartParser {
         Element info = cells.get(3);
         Elements strongs = info.select("> strong");
         if (strongs.size() < 2) {
-            throw new ChartParseException("Zeile " + position + ": Artist/Titel nicht gefunden");
+            throw new ChartParseException("Row " + position + ": artist/title not found");
         }
         String artist = strongs.get(0).text().trim();
         String title = strongs.get(1).text().trim();
@@ -165,7 +165,7 @@ public class BluegrassTodayChartParser implements ChartParser {
     private static String[] artistAndTitle(int position, Element info) {
         Elements strongs = info.select("> strong");
         if (strongs.size() < 2) {
-            throw new ChartParseException("Zeile " + position + ": Artist/Titel nicht gefunden");
+            throw new ChartParseException("Row " + position + ": artist/title not found");
         }
         return new String[]{strongs.get(0).text().trim(), strongs.get(1).text().trim()};
     }

@@ -54,7 +54,7 @@ public class MonitorLatinoChartParser implements ChartParser {
     public ParsedChart parse(String html) {
         JsonNode data = data(html);
         if (!data.isArray() || data.isEmpty()) {
-            throw new ChartParseException("Monitor Latino: keine Einträge in 'var result'");
+            throw new ChartParseException("Monitor Latino: no entries in 'var result'");
         }
 
         Map<Integer, Integer> rankCount = new HashMap<>();
@@ -86,7 +86,7 @@ public class MonitorLatinoChartParser implements ChartParser {
                     label.isEmpty() ? null : label, null, null, extra));
         }
         if (entries.isEmpty()) {
-            throw new ChartParseException("Monitor Latino: keine Einträge mit Artist und Titel");
+            throw new ChartParseException("Monitor Latino: no entries with artist and title");
         }
         return new ParsedChart(chartDate, List.copyOf(entries));
     }
@@ -94,7 +94,7 @@ public class MonitorLatinoChartParser implements ChartParser {
     private JsonNode data(String html) {
         Matcher m = START.matcher(html);
         if (!m.find()) {
-            throw new ChartParseException("Monitor Latino: 'var result' nicht gefunden – Layout geändert?");
+            throw new ChartParseException("Monitor Latino: 'var result' not found – layout changed?");
         }
         int from = m.end();
         int to = from;
@@ -105,18 +105,18 @@ public class MonitorLatinoChartParser implements ChartParser {
         try {
             return json.readTree(Parser.unescapeEntities(escaped, false));
         } catch (Exception e) {
-            throw new ChartParseException("Monitor Latino: Daten nicht lesbar (" + e.getMessage() + ")", e);
+            throw new ChartParseException("Monitor Latino: data not readable (" + e.getMessage() + ")", e);
         }
     }
 
     static LocalDate periodEnd(String periodo) {
         Matcher m = PERIOD_END.matcher(periodo.trim());
         if (!m.find()) {
-            throw new ChartParseException("Monitor Latino: Zeitraum nicht lesbar: '" + periodo + "'");
+            throw new ChartParseException("Monitor Latino: period not readable: '" + periodo + "'");
         }
         Integer month = MONTHS.get(m.group(2).toLowerCase(Locale.ROOT));
         if (month == null) {
-            throw new ChartParseException("Monitor Latino: Monat nicht lesbar: '" + m.group(2) + "'");
+            throw new ChartParseException("Monitor Latino: month not readable: '" + m.group(2) + "'");
         }
         return LocalDate.of(Integer.parseInt(m.group(3)), month, Integer.parseInt(m.group(1)));
     }

@@ -86,9 +86,9 @@ class SpotifyPageIT extends AbstractIntegrationTest {
     void notConnectedPageOffersConnect() throws Exception {
         mvc.perform(get("/spotify"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Noch kein Konto verbunden")))
-                .andExpect(content().string(containsString("Mit Spotify verbinden")))
-                .andExpect(content().string(containsString("Einladungslink erstellen")));
+                .andExpect(content().string(containsString("No account connected yet")))
+                .andExpect(content().string(containsString("Connect with Spotify")))
+                .andExpect(content().string(containsString("Create invitation link")));
     }
 
     @Test
@@ -125,7 +125,7 @@ class SpotifyPageIT extends AbstractIntegrationTest {
 
         mvc.perform(get("/spotify/callback").param("code", "the-code").param("state", "s1").session(session))
                 .andExpect(redirectedUrl("/spotify"))
-                .andExpect(flash().attribute("success", containsString("Chris (Standardkonto)")));
+                .andExpect(flash().attribute("success", containsString("Chris (default account)")));
 
         var account = accounts.findDefault().orElseThrow();
         assertThat(account.spotifyUserId()).isEqualTo("chris123");
@@ -139,8 +139,8 @@ class SpotifyPageIT extends AbstractIntegrationTest {
 
         mvc.perform(get("/spotify"))
                 .andExpect(content().string(containsString("Chris")))
-                .andExpect(content().string(containsString("Standard")))
-                .andExpect(content().string(containsString("verschlüsselt gespeichert")));
+                .andExpect(content().string(containsString("default")))
+                .andExpect(content().string(containsString("stored encrypted")));
     }
 
     @Test
@@ -150,7 +150,7 @@ class SpotifyPageIT extends AbstractIntegrationTest {
         spotifyReturns("c2", "acc-2", "ref-2", "elena1", "Elena");
 
         mvc.perform(get("/spotify/callback").param("code", "c2").param("state", "s").session(adminSession("s")))
-                .andExpect(flash().attribute("success", not(containsString("Standardkonto"))));
+                .andExpect(flash().attribute("success", not(containsString("default account"))));
         assertThat(accounts.findAll()).hasSize(2);
         assertThat(accounts.findDefault().orElseThrow().id()).isEqualTo(chris);
 
@@ -213,7 +213,7 @@ class SpotifyPageIT extends AbstractIntegrationTest {
 
         mvc.perform(post("/spotify/accounts/{id}/disconnect", id))
                 .andExpect(redirectedUrl("/spotify"))
-                .andExpect(flash().attribute("info", containsString("getrennt")));
+                .andExpect(flash().attribute("info", containsString("disconnected")));
 
         assertThat(accounts.findAll()).isEmpty();
     }
@@ -225,7 +225,7 @@ class SpotifyPageIT extends AbstractIntegrationTest {
         accounts.save("elena1", "Elena", SpotifyApi.SCOPES, "ref-2", "acc-2", OffsetDateTime.now().plusMinutes(30));
 
         mvc.perform(post("/spotify/accounts/{id}/disconnect", chris))
-                .andExpect(flash().attribute("error", containsString("Standardkonto")));
+                .andExpect(flash().attribute("error", containsString("default account")));
         assertThat(accounts.findAll()).hasSize(2);
     }
 
@@ -248,7 +248,7 @@ class SpotifyPageIT extends AbstractIntegrationTest {
                 Integer.class, token)).isZero();
         mvc.perform(get("/spotify"))
                 .andExpect(content().string(containsString("Elena")))
-                .andExpect(content().string(containsString("offen, gültig bis")))
+                .andExpect(content().string(containsString("open, valid until")))
                 .andExpect(content().string(not(containsString(token))));
     }
 

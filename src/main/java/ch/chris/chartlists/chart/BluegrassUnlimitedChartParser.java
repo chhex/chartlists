@@ -62,13 +62,13 @@ public class BluegrassUnlimitedChartParser implements ChartParser {
         Element intro = doc.select("p").stream()
                 .filter(p -> MONTH.matcher(p.text()).find())
                 .findFirst()
-                .orElseThrow(() -> new ChartParseException("Einleitung 'top bluegrass songs for <Monat>' nicht gefunden"));
+                .orElseThrow(() -> new ChartParseException("Intro 'top bluegrass songs for <month>' not found"));
         LocalDate chartDate = month(intro.text());
 
         Element list = intro.nextElementSiblings().stream()
                 .filter(e -> e.tagName().equals("ol"))
                 .findFirst()
-                .orElseThrow(() -> new ChartParseException("Keine Liste (<ol>) nach der Einleitung"));
+                .orElseThrow(() -> new ChartParseException("No list (<ol>) after the intro"));
 
         List<ParsedEntry> entries = new ArrayList<>();
         Integer tieRank = null;
@@ -80,7 +80,7 @@ public class BluegrassUnlimitedChartParser implements ChartParser {
             entries.add(entry(position, rank, tie, li));
         }
         if (entries.isEmpty()) {
-            throw new ChartParseException("Liste ohne Eintraege");
+            throw new ChartParseException("List without entries");
         }
         return new ParsedChart(chartDate, entries);
     }
@@ -88,7 +88,7 @@ public class BluegrassUnlimitedChartParser implements ChartParser {
     private static ParsedEntry entry(int position, int rank, boolean tie, Element li) {
         Element strong = li.selectFirst("strong");
         if (strong == null) {
-            throw new ChartParseException("Eintrag " + position + ": kein fetter Titel - " + li.text());
+            throw new ChartParseException("Entry " + position + ": no bold title - " + li.text());
         }
         String title = trimDashes(strong.text());
 
@@ -116,7 +116,7 @@ public class BluegrassUnlimitedChartParser implements ChartParser {
             }
         }
         if (title.isEmpty() || artist.isEmpty()) {
-            throw new ChartParseException("Eintrag " + position + ": Titel oder Artist leer - " + li.text());
+            throw new ChartParseException("Entry " + position + ": title or artist empty - " + li.text());
         }
 
         Map<String, Object> extra = new LinkedHashMap<>();
@@ -136,12 +136,12 @@ public class BluegrassUnlimitedChartParser implements ChartParser {
     static LocalDate month(String text) {
         Matcher m = MONTH.matcher(text);
         if (!m.find()) {
-            throw new ChartParseException("Monat nicht gefunden: " + text);
+            throw new ChartParseException("Month not found: " + text);
         }
         try {
             return YearMonth.parse(m.group(1).trim(), MONTH_YEAR).atDay(1);
         } catch (DateTimeParseException e) {
-            throw new ChartParseException("Monat nicht lesbar: " + m.group(1));
+            throw new ChartParseException("Month not readable: " + m.group(1));
         }
     }
 

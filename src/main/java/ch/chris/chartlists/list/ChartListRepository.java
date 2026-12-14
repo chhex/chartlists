@@ -73,7 +73,7 @@ public class ChartListRepository {
         try {
             return json.readValue(raw, EXTRA_TYPE);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException("EXTRA nicht lesbar: " + raw, e);
+            throw new IllegalStateException("EXTRA not readable: " + raw, e);
         }
     }
 
@@ -81,7 +81,7 @@ public class ChartListRepository {
         try {
             return json.writeValueAsString(extra == null ? Map.of() : extra);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException("EXTRA nicht schreibbar", e);
+            throw new IllegalStateException("EXTRA not writable", e);
         }
     }
 
@@ -106,7 +106,7 @@ public class ChartListRepository {
                 .update(keys, "id");
         Number id = keys.getKey();
         if (id == null) {
-            throw new IllegalStateException("Keine ID fuer neue Liste erhalten");
+            throw new IllegalStateException("No ID received for the new list");
         }
         return id.longValue();
     }

@@ -48,14 +48,14 @@ class PlaylistTextTest {
     void description() {
         assertThat(PlaylistWriter.description(target("https://www.bluegrasstoday.com/weekly-airplay-chart/"), LIST, 47))
                 .isEqualTo("bluegrasstoday.com · Bluegrass Today Weekly Airplay Chart (bluegrasstoday.com/weekly-airplay-chart/)"
-                        + " · inoffiziell, automatisch erstellt · 47 von 50 Songs");
+                        + " · unofficial, generated automatically · 47 of 50 songs");
     }
 
     @Test
     void tooLongDescriptionDropsUrlFirstThenTruncates() {
         String longUrl = "https://bluegrasstoday.com/" + "x".repeat(250);
         String d = PlaylistWriter.description(target(longUrl), LIST, 47);
-        assertThat(d).doesNotContain("xxx").endsWith("47 von 50 Songs");
+        assertThat(d).doesNotContain("xxx").endsWith("47 of 50 songs");
 
         CurrentList hugeTitle = new CurrentList(7, "T".repeat(400), LocalDate.of(2026, 11, 27), 50);
         assertThat(PlaylistWriter.description(target(longUrl), hugeTitle, 47)).hasSize(PlaylistWriter.MAX_DESCRIPTION);

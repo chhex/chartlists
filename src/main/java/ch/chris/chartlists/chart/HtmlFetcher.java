@@ -24,7 +24,7 @@ public class HtmlFetcher {
                     .execute();
             return response.body();
         } catch (IOException e) {
-            throw new UncheckedIOException("Abruf fehlgeschlagen: " + url + " (" + e.getMessage() + ")", e);
+            throw new UncheckedIOException("Fetch failed: " + url + " (" + e.getMessage() + ")", e);
         }
     }
 

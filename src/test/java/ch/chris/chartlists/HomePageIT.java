@@ -39,7 +39,7 @@ class HomePageIT extends AbstractIntegrationTest {
                 // Gliederung nach Anbieter: Abschnitt mit Link auf die Anbieter-Seite, Navigation dito
                 .andExpect(content().string(containsString("href=\"https://bluegrasstoday.com\"")))
                 .andExpect(content().string(containsString("href=\"/sites/")))
-                .andExpect(content().string(containsString("Tasks-Seite")));
+                .andExpect(content().string(containsString("Tasks page")));
     }
 
     @Test
@@ -55,7 +55,7 @@ class HomePageIT extends AbstractIntegrationTest {
         mvc.perform(get("/sites/{id}", siteId))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
-                .andExpect(content().string(containsString("Alle Listen")))
+                .andExpect(content().string(containsString("All lists")))
                 .andExpect(content().string(containsString("class=\"active\"")));
     }
 

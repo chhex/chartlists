@@ -32,7 +32,7 @@ class ListDeleteDisabledIT extends AbstractIntegrationTest {
 
         mvc.perform(get("/lists/{id}", listId))
                 .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("Liste löschen"))));
+                .andExpect(content().string(not(containsString("Delete list"))));
 
         mvc.perform(post("/lists/{id}/delete", listId))
                 .andExpect(status().isForbidden());

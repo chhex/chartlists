@@ -21,7 +21,7 @@ import java.util.List;
 public class TaskController {
 
     private static final DateTimeFormatter NEXT_RUN = DateTimeFormatter.ofPattern("EE dd.MM.yyyy HH:mm",
-            java.util.Locale.GERMAN);
+            java.util.Locale.ENGLISH);
 
     /** Zeile fuer die Anzeige: Task plus berechneter naechster Lauf. */
     public record TaskRow(ScheduledTask task, String nextRun) {
@@ -52,9 +52,9 @@ public class TaskController {
         try {
             RunResult r = runner.run(code, TaskTrigger.MANUAL);
             if (r.busy()) {
-                redirect.addFlashAttribute("info", code + " läuft bereits – bitte kurz warten.");
+                redirect.addFlashAttribute("info", code + " is already running – please wait a moment.");
             } else if (r.failed()) {
-                redirect.addFlashAttribute("error", code + " fehlgeschlagen: " + r.message());
+                redirect.addFlashAttribute("error", code + " failed: " + r.message());
             } else if ("CREATED".equals(r.outcome()) || "DONE".equals(r.outcome())) {
                 redirect.addFlashAttribute("success", code + ": " + r.message());
             } else {
@@ -79,7 +79,7 @@ public class TaskController {
     private String toggle(String code, boolean enabled, RedirectAttributes redirect) {
         try {
             scheduler.setEnabled(code, enabled);
-            redirect.addFlashAttribute("success", code + (enabled ? " aktiviert." : " deaktiviert."));
+            redirect.addFlashAttribute("success", code + (enabled ? " enabled." : " disabled."));
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }

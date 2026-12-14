@@ -91,6 +91,6 @@ class BluegrassUnlimitedChartParserTest {
     void otherPageFailsClearly() {
         assertThatThrownBy(() -> parser.parse("<html><body><p>Nothing here</p><ol><li>x</li></ol></body></html>"))
                 .isInstanceOf(ChartParseException.class)
-                .hasMessageContaining("Einleitung");
+                .hasMessageContaining("Intro");
     }
 }

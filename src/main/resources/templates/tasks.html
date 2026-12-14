@@ -1,27 +1,26 @@
 <!DOCTYPE html>
-<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Tasks')}"></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <main class="wide">
     <div th:replace="~{fragments :: flash}"></div>
 
-    <h2>Geplante Tasks</h2>
+    <h2 th:text="#{tasks.heading}">Scheduled tasks</h2>
 
-    <div th:unless="${schedulerEnabled}" class="flash info">
-        Scheduler global deaktiviert (SCHEDULER_ENABLED=false) – es läuft nichts automatisch.
-        „Jetzt ausführen“ funktioniert trotzdem.
+    <div th:unless="${schedulerEnabled}" class="flash info" th:text="#{tasks.schedulerOff}">
+        Scheduler disabled.
     </div>
 
     <table class="data">
         <thead>
         <tr>
-            <th>Task</th>
-            <th>Chart</th>
-            <th>Schedule</th>
-            <th>Nächster Lauf</th>
-            <th>Letzter Lauf</th>
-            <th>Status</th>
+            <th th:text="#{tasks.task}">Task</th>
+            <th th:text="#{common.chart}">Chart</th>
+            <th th:text="#{tasks.schedule}">Schedule</th>
+            <th th:text="#{tasks.nextRun}">Next run</th>
+            <th th:text="#{tasks.lastRun}">Last run</th>
+            <th th:text="#{tasks.status}">Status</th>
             <th></th>
         </tr>
         </thead>
@@ -33,39 +32,39 @@
             </td>
             <td th:text="${t.chartName()} ?: '–'">Bluegrass Today Weekly</td>
             <td>
-                <div th:text="${t.cronDescription()}">täglich 09:15</div>
+                <div th:text="${t.cronDescription()}">daily 09:15</div>
                 <div class="detail"><code th:text="${t.cron()}">0 15 9 * * *</code></div>
             </td>
             <td th:text="${row.nextRun()}">Fr 04.12.2026 09:15</td>
             <td>
                 <div th:text="${t.lastRunDisplay()}">03.12.2026 09:15</div>
-                <div th:class="'detail ' + ${t.lastOutcomeCss()}" th:text="${t.lastOutcomeLabel()}">bereits vorhanden</div>
-                <div class="detail" th:if="${t.lastOutcome() == 'FAILED' or t.lastOutcome() == 'DONE'}" th:text="${t.lastMessage()}">Meldung</div>
+                <div th:class="'detail ' + ${t.lastOutcomeCss()}" th:text="${t.lastOutcomeLabel()}">already there</div>
+                <div class="detail" th:if="${t.lastOutcome() == 'FAILED' or t.lastOutcome() == 'DONE'}" th:text="${t.lastMessage()}">message</div>
                 <div class="detail" th:if="${t.lastListId() != null}">
-                    <a th:href="@{/lists/{id}(id=${t.lastListId()})}">Liste ansehen</a>
+                    <a th:href="@{/lists/{id}(id=${t.lastListId()})}" th:text="#{tasks.viewList}">view list</a>
                 </div>
             </td>
             <td>
-                <span th:if="${t.enabled()}" class="ok">aktiv</span>
-                <span th:unless="${t.enabled()}" class="muted">inaktiv</span>
+                <span th:if="${t.enabled()}" class="ok" th:text="#{tasks.active}">active</span>
+                <span th:unless="${t.enabled()}" class="muted" th:text="#{tasks.inactive}">inactive</span>
             </td>
             <td class="action">
                 <form th:action="@{/tasks/{code}/run(code=${t.code()})}" method="post" class="inline">
-                    <button type="submit">Jetzt ausführen</button>
+                    <button type="submit" th:text="#{tasks.runNow}">Run now</button>
                 </form>
                 <form th:if="${t.enabled()}" th:action="@{/tasks/{code}/disable(code=${t.code()})}"
                       method="post" class="inline">
-                    <button type="submit" class="secondary">Deaktivieren</button>
+                    <button type="submit" class="secondary" th:text="#{tasks.disable}">Disable</button>
                 </form>
                 <form th:unless="${t.enabled()}" th:action="@{/tasks/{code}/enable(code=${t.code()})}"
                       method="post" class="inline">
-                    <button type="submit" class="secondary">Aktivieren</button>
+                    <button type="submit" class="secondary" th:text="#{tasks.enable}">Enable</button>
                 </form>
             </td>
         </tr>
         </tbody>
     </table>
-    <p class="muted">Zeiten in Zürcher Zeit. Der Cron wird vorerst per Migration/SQL geändert.</p>
+    <p class="muted" th:text="#{tasks.footer}">Times in Zurich time.</p>
 </main>
 </body>
 </html>

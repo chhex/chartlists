@@ -128,11 +128,11 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
 
         verify(api).createPlaylist(eq("acc"), eq("Bluegrass Today Weekly · 27.11.2026"),
                 contains("bluegrasstoday.com · Bluegrass Today Weekly Airplay Chart (bluegrasstoday.com/"), eq(true));
-        verify(api).createPlaylist(any(), any(), contains("inoffiziell, automatisch erstellt · 2 von 3 Songs"), anyBoolean());
+        verify(api).createPlaylist(any(), any(), contains("unofficial, generated automatically · 2 of 3 songs"), anyBoolean());
         verify(api).replacePlaylistItems("acc", "pl1", List.of("t1", "t3"));   // Nowhere Song ist OPEN
         assertThat(externalId("BGT_WEEKLY")).isEqualTo("pl1");
-        assertThat(s.text()).contains("Bluegrass Today Weekly: neu angelegt, 2 von 3 Songs")
-                .contains("Bluegrass Today Gospel: noch keine Liste");
+        assertThat(s.text()).contains("Bluegrass Today Weekly: created, 2 of 3 songs")
+                .contains("Bluegrass Today Gospel: no list yet");
     }
 
     @Test
@@ -140,7 +140,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         writer.writeAll();
         PlaylistWriter.Summary s = writer.writeAll();
 
-        assertThat(s.text()).contains("Bluegrass Today Weekly: unverändert");
+        assertThat(s.text()).contains("Bluegrass Today Weekly: unchanged");
         verify(api, times(1)).replacePlaylistItems(anyString(), anyString(), anyList());
         verify(api, never()).updatePlaylistDetails(anyString(), anyString(), anyString(), anyString());
     }
@@ -155,7 +155,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         writer.writeAll();
 
         verify(api).updatePlaylistDetails(eq("acc"), eq("pl1"), eq("Bluegrass Today Weekly · 27.11.2026"),
-                contains("3 von 3 Songs"));
+                contains("3 of 3 songs"));
         verify(api).replacePlaylistItems("acc", "pl1", List.of("t1", "n1", "t3"));
     }
 
@@ -178,7 +178,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
 
         verify(api, times(1)).createPlaylist(any(), any(), any(), anyBoolean());
         verify(api).updatePlaylistDetails(eq("acc"), eq("pl1"), eq("Bluegrass Today Weekly · 04.12.2026"),
-                contains("1 von 1 Songs"));
+                contains("1 of 1 songs"));
         verify(api).replacePlaylistItems("acc", "pl1", List.of("t3"));
     }
 
@@ -186,7 +186,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
     void deletedPlaylistIsRecreated() {
         writer.writeAll();
         jdbc.update("UPDATE CHART_PLAYLIST SET LAST_TRACK_IDS = 'x'");   // Aenderung erzwingen
-        doThrow(new SpotifyApiException("Playlist-Details ändern", HttpClientErrorException.create(
+        doThrow(new SpotifyApiException("Change playlist details", HttpClientErrorException.create(
                 HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, new byte[0], null)))
                 .when(api).updatePlaylistDetails(anyString(), eq("pl1"), anyString(), anyString());
         when(api.createPlaylist(eq("acc"), anyString(), anyString(), anyBoolean())).thenAnswer(inv ->
@@ -195,7 +195,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         PlaylistWriter.Summary s = writer.writeAll();
 
         assertThat(externalId("BGT_WEEKLY")).isEqualTo("pl2");
-        assertThat(s.text()).contains("Bluegrass Today Weekly: neu angelegt");
+        assertThat(s.text()).contains("Bluegrass Today Weekly: created");
         verify(api).replacePlaylistItems("acc", "pl2", List.of("t1", "t3"));
     }
 
@@ -208,8 +208,8 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         PlaylistWriter.Summary s = writer.writeAll();
 
         assertThat(s.failed()).isTrue();
-        assertThat(s.text()).contains("Bluegrass Today Weekly: Fehler").contains("403")
-                .contains("Bluegrass Today Gospel: noch keine Liste");
+        assertThat(s.text()).contains("Bluegrass Today Weekly: error").contains("403")
+                .contains("Bluegrass Today Gospel: no list yet");
         // nicht als geschrieben vermerkt -> naechster Lauf versucht es erneut
         assertThat(jdbc.queryForObject("SELECT count(*) FROM CHART_PLAYLIST WHERE LAST_WRITTEN_AT IS NOT NULL",
                 Integer.class)).isZero();
@@ -220,7 +220,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         TaskRunner.RunResult r = taskRunner.run("WRITE_SPOTIFY", TaskTrigger.MANUAL);
 
         assertThat(r.outcome()).isEqualTo("DONE");
-        assertThat(r.message()).contains("neu angelegt");
+        assertThat(r.message()).contains("created");
     }
 
     @Test
@@ -232,22 +232,22 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
     @Test
     void buttonWritesCurrentListOnly() throws Exception {
         mvc.perform(post("/lists/{id}/playlist", weeklyId))
-                .andExpect(flash().attribute("success", containsString("neu angelegt")));
+                .andExpect(flash().attribute("success", containsString("created")));
 
         long newer = weekly(LocalDate.of(2026, 12, 4), entry(1, "Tim Stafford", "Typhoon"));
         mvc.perform(post("/lists/{id}/playlist", weeklyId))
-                .andExpect(flash().attribute("error", containsString("Nur die aktuelle Liste")));
+                .andExpect(flash().attribute("error", containsString("Only the current list")));
         mvc.perform(get("/lists/{id}", newer))
-                .andExpect(content().string(containsString("Jetzt in Playlist schreiben")));
+                .andExpect(content().string(containsString("Write playlist now")));
         mvc.perform(get("/lists/{id}", weeklyId))
-                .andExpect(content().string(containsString("ältere Liste")));
+                .andExpect(content().string(containsString("older list")));
     }
 
     @Test
     void homeShowsPlaylists() throws Exception {
         writer.writeAll();
         mvc.perform(get("/"))
-                .andExpect(content().string(containsString("2 Songs ↗")))
+                .andExpect(content().string(containsString("2 songs ↗")))
                 .andExpect(content().string(containsString("https://open.spotify.com/playlist/pl1")));
     }
 
@@ -307,8 +307,8 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         PlaylistOwnership.Result r = ownership.reassign(targetId("BGT_WEEKLY"), elenaId, true);
 
         assertThat(r.ok()).isTrue();
-        assertThat(r.message()).contains("neu bei Elena").contains("alte Playlist bei Chris entfernt")
-                .contains("neu angelegt, 2 von 3 Songs");
+        assertThat(r.message()).contains("new in account Elena").contains("old playlist of Chris removed")
+                .contains("created, 2 of 3 songs");
         verify(api).removePlaylistFromLibrary("acc", "pl1");
         verify(api).replacePlaylistItems("acc2", "plE", List.of("t1", "t3"));
         assertThat(externalId("BGT_WEEKLY")).isEqualTo("plE");
@@ -336,7 +336,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
                 "https://open.spotify.com/playlist/" + ADOPTED + "?si=x", elenaId, false);
 
         assertThat(r.ok()).isFalse();
-        assertThat(r.message()).contains("gehört someone");
+        assertThat(r.message()).contains("belongs to someone");
         assertThat(externalId("BGT_WEEKLY")).isNull();
         verify(api, never()).replacePlaylistItems(anyString(), anyString(), anyList());
     }
@@ -351,7 +351,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
                 "https://open.spotify.com/playlist/" + ADOPTED, elenaId, false);
 
         assertThat(r.ok()).isTrue();
-        assertThat(r.message()).contains("übernimmt „BGT Monthly“");
+        assertThat(r.message()).contains("adopts \"BGT Monthly\"");
         verify(api).replacePlaylistItems("acc2", ADOPTED, List.of("t1", "t3"));
         verify(api, never()).createPlaylist(anyString(), anyString(), anyString(), anyBoolean());
         assertThat(externalId("BGT_WEEKLY")).isEqualTo(ADOPTED);
@@ -371,7 +371,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         writer.writeAll();
         mvc.perform(get("/spotify/playlists"))
                 .andExpect(content().string(containsString("Bluegrass Today Weekly")))
-                .andExpect(content().string(containsString("Umhängen")))
+                .andExpect(content().string(containsString("Move")))
                 .andExpect(content().string(containsString("https://open.spotify.com/playlist/pl1")));
     }
 
@@ -379,7 +379,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
     void disconnectIsRefusedWhileAccountOwnsPlaylists() throws Exception {
         writer.writeAll();
         mvc.perform(post("/spotify/accounts/{id}/disconnect", chrisId))
-                .andExpect(flash().attribute("error", containsString("besitzt noch")));
+                .andExpect(flash().attribute("error", containsString("still owns")));
         assertThat(accounts.findById(chrisId)).isPresent();
     }
 
@@ -392,7 +392,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
 
         mvc.perform(post("/matches/{id}/link", basis).param("link", "spotify:track:4uLU6hMCjMI75M1A2tKUQC"))
                 .andExpect(flash().attribute("success",
-                        containsString("Playlist Bluegrass Today Weekly: geschrieben, 3 von 3 Songs")));
+                        containsString("Playlist Bluegrass Today Weekly: written, 3 of 3 songs")));
 
         verify(api).replacePlaylistItems("acc", "pl1", List.of("t1", "4uLU6hMCjMI75M1A2tKUQC", "t3"));
     }

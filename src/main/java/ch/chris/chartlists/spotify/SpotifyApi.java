@@ -83,7 +83,7 @@ public class SpotifyApi {
         private final int status;
 
         public SpotifyApiException(String what, RestClientResponseException e) {
-            super(what + " fehlgeschlagen: HTTP " + e.getStatusCode().value() + " "
+            super(what + " failed: HTTP " + e.getStatusCode().value() + " "
                     + abbreviate(e.getResponseBodyAsString()), e);
             this.status = e.getStatusCode().value();
         }
@@ -127,14 +127,14 @@ public class SpotifyApi {
         form.add("grant_type", "authorization_code");
         form.add("code", code);
         form.add("redirect_uri", props.redirectUri());
-        return tokenRequest(form, "Token-Tausch");
+        return tokenRequest(form, "Token exchange");
     }
 
     public TokenResponse refresh(String refreshToken) {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "refresh_token");
         form.add("refresh_token", refreshToken);
-        return tokenRequest(form, "Token-Refresh");
+        return tokenRequest(form, "Token refresh");
     }
 
     public Me me(String accessToken) {
@@ -144,7 +144,7 @@ public class SpotifyApi {
                     .retrieve()
                     .body(Me.class);
         } catch (RestClientResponseException e) {
-            throw new SpotifyApiException("Profil laden (/me)", e);
+            throw new SpotifyApiException("Load profile (/me)", e);
         }
     }
 
@@ -177,7 +177,7 @@ public class SpotifyApi {
                             t.externalIds() == null ? null : t.externalIds().get("isrc")))
                     .toList();
         } catch (RestClientResponseException e) {
-            throw new SpotifyApiException("Suche", e);
+            throw new SpotifyApiException("Search", e);
         }
     }
 
@@ -190,7 +190,7 @@ public class SpotifyApi {
                     .retrieve()
                     .body(CreatedPlaylist.class);
         } catch (RestClientResponseException e) {
-            throw new SpotifyApiException("Playlist anlegen", e);
+            throw new SpotifyApiException("Create playlist", e);
         }
     }
 
@@ -207,7 +207,7 @@ public class SpotifyApi {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
-            throw new SpotifyApiException("Playlist-Inhalt ersetzen", e);
+            throw new SpotifyApiException("Replace playlist items", e);
         }
     }
 
@@ -224,7 +224,7 @@ public class SpotifyApi {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
-            throw new SpotifyApiException("Playlist-Details ändern", e);
+            throw new SpotifyApiException("Change playlist details", e);
         }
     }
 
@@ -237,7 +237,7 @@ public class SpotifyApi {
                     .retrieve()
                     .body(PlaylistInfo.class);
         } catch (RestClientResponseException e) {
-            throw new SpotifyApiException("Playlist laden", e);
+            throw new SpotifyApiException("Load playlist", e);
         }
     }
 
@@ -252,7 +252,7 @@ public class SpotifyApi {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
-            throw new SpotifyApiException("Playlist entfernen", e);
+            throw new SpotifyApiException("Remove playlist", e);
         }
     }
 

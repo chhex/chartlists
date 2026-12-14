@@ -81,9 +81,9 @@ public class MatchController {
     public String approve(@PathVariable long basisId, @RequestParam long resultId,
                           @RequestParam(required = false) String back, RedirectAttributes redirect) {
         if (matches.approve(basisId, matchService.spotifyServiceId(), resultId)) {
-            redirect.addFlashAttribute("success", "Kandidat übernommen ✔︎" + playlists(basisId));
+            redirect.addFlashAttribute("success", "Candidate used ✔︎" + playlists(basisId));
         } else {
-            redirect.addFlashAttribute("error", "Kandidat gehört nicht zu diesem Song");
+            redirect.addFlashAttribute("error", "Candidate does not belong to this song");
         }
         return back(back);
     }
@@ -93,9 +93,9 @@ public class MatchController {
                        @RequestParam(required = false) String back, RedirectAttributes redirect) {
         SpotifyLinks.trackId(link).ifPresentOrElse(id -> {
             matches.manualLink(basisId, matchService.spotifyServiceId(), id);
-            redirect.addFlashAttribute("success", "Link übernommen ✔︎" + playlists(basisId));
+            redirect.addFlashAttribute("success", "Link used ✔︎" + playlists(basisId));
         }, () -> redirect.addFlashAttribute("error",
-                "Kein Spotify-Track-Link erkannt (erwartet: https://open.spotify.com/track/…)"));
+                "No Spotify track link recognized (expected: https://open.spotify.com/track/…)"));
         return back(back);
     }
 
@@ -105,14 +105,14 @@ public class MatchController {
         try {
             Level level = matchService.correctAndSearch(basisId, artist, title);
             redirect.addFlashAttribute(level == Level.ERROR ? "error" : "success", switch (level) {
-                case SURE -> "Neu gesucht: sicherer Treffer, automatisch übernommen ✔︎";
-                case UNCERTAIN -> "Neu gesucht: unsicher – bitte Kandidat wählen";
-                case ERROR -> "Neu gesucht: Suche fehlgeschlagen";
-                default -> "Neu gesucht: nichts gefunden";
+                case SURE -> "Searched again: sure match, used automatically ✔︎";
+                case UNCERTAIN -> "Searched again: uncertain – please pick a candidate";
+                case ERROR -> "Searched again: search failed";
+                default -> "Searched again: nothing found";
             } + (level == Level.SURE ? playlists(basisId) : ""));
         } catch (Exception e) {
             log.warn("Korrektur fuer Suchbasis {} fehlgeschlagen", basisId, e);
-            redirect.addFlashAttribute("error", "Korrektur fehlgeschlagen: " + e.getMessage());
+            redirect.addFlashAttribute("error", "Correction failed: " + e.getMessage());
         }
         return back(back);
     }
@@ -121,7 +121,7 @@ public class MatchController {
     public String reset(@PathVariable long basisId, @RequestParam(required = false) String back,
                         RedirectAttributes redirect) {
         matches.reset(basisId, matchService.spotifyServiceId());
-        redirect.addFlashAttribute("info", "Zurückgesetzt – der Song wartet in der Queue" + playlists(basisId));
+        redirect.addFlashAttribute("info", "Reset – the song waits in the queue" + playlists(basisId));
         return back(back);
     }
 
@@ -129,7 +129,7 @@ public class MatchController {
     public String skip(@PathVariable long basisId, @RequestParam(required = false) String back,
                        RedirectAttributes redirect) {
         int n = queue.skip(basisId);
-        redirect.addFlashAttribute("info", "Diese Woche nicht (" + n + (n == 1 ? " Eintrag)" : " Einträge)"));
+        redirect.addFlashAttribute("info", "Not this week (" + n + (n == 1 ? " entry)" : " entries)"));
         return back(back);
     }
 
@@ -137,7 +137,7 @@ public class MatchController {
     public String unskip(@PathVariable long entryId, @RequestParam(required = false) String back,
                          RedirectAttributes redirect) {
         queue.unskip(entryId);
-        redirect.addFlashAttribute("info", "Wieder in der Queue");
+        redirect.addFlashAttribute("info", "Back in the queue");
         return back(back);
     }
 
@@ -151,7 +151,7 @@ public class MatchController {
                     .reduce("", String::concat);
         } catch (Exception e) {
             log.warn("Writing playlists after change of basis {} failed", basisId, e);
-            return " · Playlist nicht geschrieben: " + e.getMessage();
+            return " · playlist not written: " + e.getMessage();
         }
     }
 

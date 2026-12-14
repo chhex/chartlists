@@ -1,39 +1,36 @@
 <!DOCTYPE html>
-<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Queue')}"></head>
 <body>
 <header th:replace="~{fragments :: nav}"></header>
 <main>
     <h1>Queue</h1>
-    <p class="muted">
-        Songs der aktuellen Listen ohne sicheren Spotify-Treffer. Was du nicht entscheidest, bleibt einfach hier –
-        die Playlist wird trotzdem geschrieben, nur ohne diese Songs.
-    </p>
+    <p class="muted" th:text="#{queue.intro}">Songs of the current lists without a sure Spotify match.</p>
 
     <div th:replace="~{fragments :: flash}"></div>
 
-    <p th:unless="${spotifyConnected}"><a th:href="@{/spotify}">Spotify verbinden</a>, um neu suchen zu können.</p>
+    <p th:unless="${spotifyConnected}"><a th:href="@{/spotify}" th:text="#{queue.connectSpotify}">Connect Spotify</a> <span th:text="#{queue.connectSpotify.rest}">to search again.</span></p>
 
-    <p th:if="${#lists.isEmpty(items)}" class="ok">🎉 Nichts offen – alle Songs der aktuellen Listen sind entschieden.</p>
+    <p th:if="${#lists.isEmpty(items)}" class="ok" th:text="#{queue.empty}">🎉 Nothing open.</p>
 
     <div th:each="v : ${items}" class="queue-item" th:id="'b' + ${v.item().basisId()}"
          th:with="i=${v.item()}, m=${v.match()}">
         <h3>
             <span th:text="${i.searchTitle()}">Oh, Athena</span>
             <span class="muted" th:text="'– ' + ${i.searchArtist()}">– Brad Kaylor And Mineral Bluff Revue</span>
-            <span th:if="${i.corrected()}" class="detail" title="Suchbegriffe von Hand korrigiert">(korrigiert)</span>
+            <span th:if="${i.corrected()}" class="detail" th:title="#{queue.corrected.title}" th:text="#{queue.corrected}">(corrected)</span>
         </h3>
         <div class="where">
             <span th:each="o, st : ${i.occurrences()}">
                 <a th:href="@{/lists/{id}(id=${o.listId()})}" th:text="${o.chartName()} + ' #' + ${o.rankDisplay()}">Weekly #12</a><span th:unless="${st.last}"> · </span>
             </span>
-            <span th:if="${m.search() != null}" th:text="' · Suche: ' + ${m.search().searchTerm()}"></span>
+            <span th:if="${m.search() != null}" th:text="' · ' + #{match.search(${m.search().searchTerm()})}"></span>
         </div>
 
         <div th:if="${m.search() != null and m.search().errorMessage() != null}" class="match-none"
-             th:text="'⚠️ letzte Suche fehlgeschlagen: ' + ${m.search().errorMessage()}">⚠️ Fehler</div>
+             th:text="#{queue.lastSearchFailed(${m.search().errorMessage()})}">⚠️ error</div>
         <div th:if="${m.search() != null and m.search().errorMessage() == null and m.search().results().isEmpty()}"
-             class="match-none">🔴 nichts gefunden – Link einfügen oder Suchbegriff korrigieren</div>
+             class="match-none" th:text="#{queue.nothingFound}">🔴 nothing found</div>
 
         <div th:replace="~{fragments :: matchActions(${m}, ${i.basisId()}, ${i.searchArtist()}, ${i.searchTitle()}, '/queue')}"></div>
 
@@ -41,7 +38,7 @@
             <form th:action="@{/queue/{b}/skip(b=${i.basisId()})}" method="post" class="inline">
                 <input type="hidden" name="back" value="/queue">
                 <button type="submit" class="secondary small"
-                        title="Aus der Queue nehmen; nächste Woche erscheint der Song wieder">❌ Diese Woche nicht</button>
+                        th:title="#{queue.skip.title}" th:text="#{queue.skip}">❌ Not this week</button>
             </form>
         </div>
     </div>

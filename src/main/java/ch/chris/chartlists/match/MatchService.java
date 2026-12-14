@@ -34,12 +34,12 @@ public class MatchService {
 
     public record Summary(int searched, int sure, int uncertain, int none, int errors, boolean stoppedByRateLimit) {
         public String text() {
-            String s = searched + " gesucht: " + sure + " sicher, " + uncertain + " unsicher, " + none + " nichts gefunden";
+            String s = searched + " searched: " + sure + " sure, " + uncertain + " uncertain, " + none + " nothing found";
             if (errors > 0) {
-                s += ", " + errors + " Fehler";
+                s += ", " + errors + " errors";
             }
             if (stoppedByRateLimit) {
-                s += " – abgebrochen wegen Spotify-Rate-Limit, Rest beim nächsten Lauf";
+                s += " – stopped by the Spotify rate limit, the rest follows on the next run";
             }
             return s + ".";
         }
@@ -91,7 +91,7 @@ public class MatchService {
     public Summary run(Long listId, boolean force) {
         linker.linkUnlinkedEntries();
         long serviceId = repo.musicServiceId(SPOTIFY)
-                .orElseThrow(() -> new IllegalStateException("Dienst SPOTIFY fehlt oder ist deaktiviert"));
+                .orElseThrow(() -> new IllegalStateException("Service SPOTIFY missing or disabled"));
         List<SearchBasis> bases = repo.basesToSearch(serviceId, listId, force);
         if (bases.isEmpty()) {
             return new Summary(0, 0, 0, 0, 0, false);
@@ -133,14 +133,14 @@ public class MatchService {
      */
     public Level correctAndSearch(long basisId, String artist, String title) {
         if (artist == null || artist.isBlank() || title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Artist und Titel dürfen nicht leer sein");
+            throw new IllegalArgumentException("Artist and title must not be empty");
         }
         long serviceId = spotifyServiceId();
         String token = spotify.accessToken();   // vor dem Aendern pruefen: ohne Konto keine Korrektur
         repo.correct(basisId, artist.trim(), title.trim());
         repo.reset(basisId, serviceId);
         SearchBasis b = repo.basis(basisId)
-                .orElseThrow(() -> new IllegalArgumentException("Suchbasis " + basisId + " nicht gefunden"));
+                .orElseThrow(() -> new IllegalArgumentException("Search basis " + basisId + " not found"));
         try {
             return level(searchOne(serviceId, token, b), null);
         } catch (SpotifyApiException e) {
@@ -151,7 +151,7 @@ public class MatchService {
 
     public long spotifyServiceId() {
         return repo.musicServiceId(SPOTIFY)
-                .orElseThrow(() -> new IllegalStateException("Dienst SPOTIFY fehlt oder ist deaktiviert"));
+                .orElseThrow(() -> new IllegalStateException("Service SPOTIFY missing or disabled"));
     }
 
     /**
