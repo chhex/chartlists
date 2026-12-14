@@ -23,7 +23,7 @@ Chart website ──(scrape)──► dated list ──(match)──► Spotify 
   Sure matches (score ≥ 0.90) are used directly. Everything else goes to a non-blocking **approval queue**,
   where the admin confirms a candidate, pastes a Spotify link, corrects the search term or skips the song
   for this week. A song is decided once and reused in later weeks and in other charts.
-  In practice about 95% of the songs match automatically; a few are simply not on Spotify.
+  In practice the large majority of songs match automatically; a few are simply not on Spotify.
   *Uses:* the [Spotify Web API](https://developer.spotify.com/documentation/web-api) search, called with
   Spring's `RestClient`; scoring is plain Java (`java.text.Normalizer` for accents, Levenshtein similarity
   in `MatchScorer`) – no external matching library.
@@ -261,3 +261,8 @@ The version is shown on the home page.
 - **Multiple users and roles**, if there is real interest and it is feasible (costs etc.).
 - **Apple Music** – to be investigated (playlist editing via the API is limited).
 - **MusicBrainz/ISRC** as an objective song identity.
+
+## License
+
+[MIT](LICENSE) © 2026 Christoph Henrici. The chart data belongs to the respective websites; check each
+source's terms before publishing playlists built from it.
