@@ -52,7 +52,7 @@ Parser notes:
 ## Spotify accounts and playlists
 
 - Several Spotify accounts can be connected. The **default account** is used for searching and for new
-  playlists. **Each playlist belongs to exactly one account**; only that account can change it, everyone
+  playlists. **Restriction: Each playlist belong to exactly one account**; only that account can change it, everyone
   else follows it in Spotify.
 - **Invitations**: the admin creates a one-time link (valid 48 hours). The invited person opens it, sees a
   short explanation, agrees on Spotify's own consent page and is done – no access to the app, and no
