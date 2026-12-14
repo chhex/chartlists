@@ -84,7 +84,7 @@ class TaskPageIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("Scrape Grassicana")))
                 .andExpect(content().string(containsString("Scrape Gospel")))
                 .andExpect(content().string(containsString("daily 09:15 + Fridays 12–23 hourly (:05)")))
-                .andExpect(content().string(containsString("Scheduler global deaktiviert")))
+                .andExpect(content().string(containsString("Scheduler switched off globally")))
                 .andExpect(content().string(containsString("never run")));
     }
 
@@ -138,7 +138,7 @@ class TaskPageIT extends AbstractIntegrationTest {
         assertThat(enabled("SCRAPE_GRASSICANA")).isFalse();
 
         mvc.perform(get("/tasks"))
-                .andExpect(content().string(containsString("Aktivieren")))
+                .andExpect(content().string(containsString("Enable")))
                 .andExpect(content().string(containsString("inactive")));
 
         mvc.perform(post("/tasks/SCRAPE_GRASSICANA/enable"))

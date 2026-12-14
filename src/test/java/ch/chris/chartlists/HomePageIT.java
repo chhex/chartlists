@@ -39,7 +39,7 @@ class HomePageIT extends AbstractIntegrationTest {
                 // Gliederung nach Anbieter: Abschnitt mit Link auf die Anbieter-Seite, Navigation dito
                 .andExpect(content().string(containsString("href=\"https://bluegrasstoday.com\"")))
                 .andExpect(content().string(containsString("href=\"/sites/")))
-                .andExpect(content().string(containsString("Tasks-Seite")));
+                .andExpect(content().string(containsString("Tasks page")));
     }
 
     @Test
