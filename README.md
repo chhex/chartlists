@@ -4,7 +4,7 @@
 Scrapes music charts from websites, stores them as dated lists and keeps them as
 **rolling playlists** on streaming services (Spotify for now).
 
-The app currently supports just one role of users : the admin and runs behind a Cloudflare Gateway. 
+The Application currently supports just one role of users : the admin and runs behind a Cloudflare Gateway. 
 The admins emails must be registered with Cloudflare. 
 
 ## How it works
