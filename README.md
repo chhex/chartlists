@@ -23,7 +23,7 @@ Chart website ──(scrape)──► dated list ──(match)──► Spotify 
 - **Write**: there is one playlist per chart. Each new edition replaces its content and its name
   ("Bluegrass Today Weekly · 27.11.2026"), so followers always see the current chart.
   Songs still waiting in the queue are left out and added at their chart position once decided.
-- **Timing**: A new List is matched and its playlist written on the Demand right away. Charts are scheduled Tasks. For example Bluegrass Today charts are checke every hour on Friday afternoons (Zurich time), when they are published, so the playlists are current
+- **Timing**: a new list of a existing Chart is matched and its playlist written right away. The maintaining of Charts are scheduled recurring Tasks. For example Bluegrass Today charts are checke every hour on Friday afternoons (Zurich time), when they are published, so the playlists are current
   within about an hour.
 
 ## Sources
