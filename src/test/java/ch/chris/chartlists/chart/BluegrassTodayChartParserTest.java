@@ -86,7 +86,7 @@ class BluegrassTodayChartParserTest {
     void failsLoudlyOnUnknownLayout() {
         assertThatThrownBy(() -> new BluegrassTodayChartParser().parse("<html><body>nix</body></html>"))
                 .isInstanceOf(ChartParseException.class)
-                .hasMessageContaining("Chart-Tabelle");
+                .hasMessageContaining("chart table");
     }
 
 }

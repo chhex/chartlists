@@ -96,6 +96,6 @@ class RootsMusicReportChartParserTest {
         assertThatThrownBy(() -> parser.parse("<html><body><h2 id='page_title'>for the Week of Nov 28, 2026</h2>"
                 + "<table><tr><td>x</td></tr></table></body></html>"))
                 .isInstanceOf(ChartParseException.class)
-                .hasMessageContaining("Chart-Tabelle");
+                .hasMessageContaining("chart table");
     }
 }
