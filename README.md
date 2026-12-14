@@ -1,4 +1,4 @@
-# chartlists
+# Chartlists
 [![CI/CD](https://github.com/chhex/chartlists/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/chhex/chartlists/actions/workflows/ci-cd.yml)
 
 Scrapes music charts from websites, stores them as dated lists and keeps them as
