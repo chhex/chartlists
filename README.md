@@ -17,7 +17,7 @@ Chart website ──(scrape)──► dated list ──(match)──► Spotify 
   e.g. "Bluegrass Today Weekly – 27.11.2026". The history stays in the app.
 - **Match**: each song is searched on Spotify and scored (title, artist, year, live/karaoke versions).
   Sure matches (score ≥ 0.90) are used directly. Everything else goes to a non-blocking **approval queue**,
-  where a person confirms a candidate, pastes a Spotify link, corrects the search term or skips the song
+  where the admin confirms a candidate, pastes a Spotify link, corrects the search term or skips the song
   for this week. A song is decided once and reused in later weeks and in other charts.
   In practice about 95% of the songs match automatically; a few are simply not on Spotify.
 - **Write**: there is one playlist per chart. Each new edition replaces its content and its name
