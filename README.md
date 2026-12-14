@@ -131,7 +131,7 @@ docker compose up --build -d
 Open http://127.0.0.1:8080 (use 127.0.0.1, not localhost, for the Spotify redirect). Alternatively start
 the app from the IDE while the database runs in Docker (port 5432).
 
-### My deployment for https://playlists.comprarli.com
+### My deployment for https://playlists.comprarli.com as an example
 
 - GitHub Actions: tests on GitHub's runners for every pull request; deployment on a **self-hosted runner**
   (label `nuc2`) for every push to `main`, with `docker-compose.nuc.yml` and `/opt/chartlists/.env`.
