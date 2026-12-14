@@ -262,6 +262,23 @@ The version is shown on the home page.
 - **Multiple users and roles**, if there is real interest and it is feasible (costs etc.).
 - **Apple Music** – to be investigated (playlist editing via the API is limited).
 - **MusicBrainz/ISRC** as an objective song identity.
+- **Two instances from one repository**: a personal instance (Personal tier app, family charts) and one for
+  Bluegrass Today (their own Business tier app, only their charts). `main` keeps deploying to the personal
+  instance; the Bluegrass Today instance gets only tagged releases (`v0.20.0`) via a second, tag-triggered
+  deploy job. Tags rather than a long-lived release branch, so fixes never have to be applied twice.
+  Own database, `.env` and hostname per instance; a later hand-over is just moving that instance.
+- **Which charts an instance has**, in three stages:
+  1. *Configuration filter*: e.g. `app.sites=BLUEGRASS_TODAY` or `*`; charts of other sites are disabled
+     at startup. Enough for two instances.
+  2. *Charts declared on the parser*: an annotation such as `@ChartSource(site = …, charts = { @ChartDef(…) })`
+     describes a site and its charts next to its parser; at startup the app syncs them into the database,
+     filtered by `app.sites`. Flyway stays responsible for the schema only.
+  3. *One module (jar) per parser*: only worth it if third parties write parsers. Until then: one package
+     per parser, so the step to modules stays mechanical.
+- **Chart import from a meta format** (Excel first): a defined column set (rank, last week, artist, title,
+  label, …), uploaded in the app, with a release time for embargoed charts.
+- **Web chart generator**: from the same meta format, generate an HTML chart snippet with an embedded Spotify
+  player – a page template and a place to upload it.
 
 ## License
 
