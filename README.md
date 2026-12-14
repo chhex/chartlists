@@ -211,6 +211,7 @@ The version is shown on the home page.
 - **More sources** – each one checked first: publicly accessible, scraping allowed, how well the genre
   matches on Spotify.
 - **Bilingual UI** (English/German).
-- **Public read-only view** with login only for actions; users and roles if there is real interest.
+- **Public read-only view** with login only for actions
+- Multiple users and roles if any real interest and feasible (costs etc.) 
 - **Apple Music** – to be investigated (playlist editing via the API is limited).
 - **MusicBrainz/ISRC** as an objective song identity.
