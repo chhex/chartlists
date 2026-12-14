@@ -23,8 +23,7 @@ Chart website ──(scrape)──► dated list ──(match)──► Spotify 
 - **Write**: there is one playlist per chart. Each new edition replaces its content and its name
   ("Bluegrass Today Weekly · 27.11.2026"), so followers always see the current chart.
   Songs still waiting in the queue are left out and added at their chart position once decided.
-- **Timing**: a new list is matched and its playlist written right away. Bluegrass Today charts are checked
-  every hour on Friday afternoons (Zurich time), when they are published, so the playlists are current
+- **Timing**: A new List is matched and its playlist written on the Demand right away. Charts are scheduled Tasks. For example Bluegrass Today charts are checke every hour on Friday afternoons (Zurich time), when they are published, so the playlists are current
   within about an hour.
 
 ## Sources
@@ -55,7 +54,7 @@ Parser notes:
 - Several Spotify accounts can be connected. The **default account** is used for searching and for new
   playlists. **Each playlist belongs to exactly one account**; only that account can change it, everyone
   else follows it in Spotify.
-- **Invitations**: the operator creates a one-time link (valid 48 hours). The invited person opens it, sees a
+- **Invitations**: the admin creates a one-time link (valid 48 hours). The invited person opens it, sees a
   short explanation, agrees on Spotify's own consent page and is done – no access to the app, and no
   passwords or tokens are ever exchanged. Access can be revoked at any time in Spotify under
   *Account → Manage apps*.
@@ -65,7 +64,7 @@ Parser notes:
   or an **existing playlist can be adopted** (after checking its owner; its name, description and content are
   then maintained by the app).
 - Tokens are stored encrypted (AES-256-GCM); the key exists only in the server's environment.
-- Spotify's Development Mode allows up to 5 invited users per app, each added in the Spotify Developer
+- I am currently using Spotify's Development Mode, which allows up to 5 invited users per app, each added in the Spotify Developer
   Dashboard under *User Management*. Spotify expires refresh tokens after about 6 months; the app shows
   when each account needs reconnecting.
 
@@ -88,7 +87,7 @@ Scraping an unchanged chart stores nothing.
 Java 21, Spring Boot 3.4, Maven, Thymeleaf, Spring JDBC (`JdbcClient`), PostgreSQL 17, Flyway, jsoup.
 Tests with JUnit 5 and Testcontainers. Deployed as Docker containers.
 
-## Running it yourself
+## Running the App 
 
 ### Requirements
 
@@ -132,7 +131,7 @@ docker compose up --build -d
 Open http://127.0.0.1:8080 (use 127.0.0.1, not localhost, for the Spotify redirect). Alternatively start
 the app from the IDE while the database runs in Docker (port 5432).
 
-### Example deployment (as used for the running instance)
+### My deployment for https://playlists.comprarli.com
 
 - GitHub Actions: tests on GitHub's runners for every pull request; deployment on a **self-hosted runner**
   (label `nuc2`) for every push to `main`, with `docker-compose.nuc.yml` and `/opt/chartlists/.env`.
