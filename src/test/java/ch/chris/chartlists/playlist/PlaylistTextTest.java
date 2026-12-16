@@ -26,9 +26,9 @@ class PlaylistTextTest {
 
     @Test
     void bluegrassUnlimitedName() {
-        CurrentList november = new CurrentList(9, "Bluegrass Unlimited Top 30", LocalDate.of(2026, 11, 1), 31);
-        assertThat(PlaylistWriter.name("Bluegrass Unlimited Top 30", "MONTHLY", november))
-                .isEqualTo("Bluegrass Unlimited Top 30 · November 2026");
+        CurrentList november = new CurrentList(9, "Bluegrass Today Monthly", LocalDate.of(2026, 11, 1), 31);
+        assertThat(PlaylistWriter.name("Bluegrass Today Monthly", "MONTHLY", november))
+                .isEqualTo("Bluegrass Today Monthly · November 2026");
     }
 
     @Test

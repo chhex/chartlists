@@ -45,9 +45,8 @@ Chart website ──(scrape)──► dated list ──(match)──► Spotify 
 | Site | Parser (`CHART.PARSER`) | Charts | Playlists |
 |---|---|---|---|
 | Bluegrass Today | `BGT_CHART` (weekly layout with 8 columns, monthly layout with 4) | Weekly, Grassicana, Gospel, Monthly | private for now |
-| Bluegrass Unlimited | `BU_TOP30` (list on bluegrasscountry.org) | Top 30 (monthly) | private (no terms found) |
 | Monitor Latino | `MONITOR_LATINO` (JSON embedded in the page) | Salsa RD, Bachata RD (annual running total) | private (no terms found) |
-| Roots Music Report | `RMR_SONG_CHART` (one parser, the genre is in the URL) | Bluegrass, Country, Folk, Blues, R&B; Acoustic/Soul/Classic Blues | private (terms: personal use) |
+| Roots Music Report | `RMR_SONG_CHART` (one parser, the genre is in the URL) | Country, Folk, Blues, R&B; Acoustic/Soul/Classic Blues | private (terms: personal use) |
 
 Adding a chart of an existing site only takes rows in `CHART`, `CHART_MUSIC_GENRE`, `SCHEDULED_TASK` and
 `CHART_PLAYLIST` (one Flyway migration). A new site needs a parser.
@@ -57,8 +56,6 @@ Parser notes:
   first day of that month.
 - **Roots Music Report**: columns are found by their header. Shortened artist names ("Bronwyn") are
   completed from the link slug (`bronwyn-keith-hynes`) for the search.
-- **Bluegrass Unlimited**: a hand-maintained `<ol>` list with irregular formatting; only the first list
-  on the page counts (the second is the previous month).
 - **Monitor Latino**: the table is rendered in the browser; the data is a JSON array in `var result = '…'`.
   The annual chart is a running total, so the list date is the end of the period ("al 30 de Noviembre")
   and every update becomes a new list. Equal ranks are ties. The year is part of the URL.
