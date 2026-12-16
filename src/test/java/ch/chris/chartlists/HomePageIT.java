@@ -32,7 +32,7 @@ class HomePageIT extends AbstractIntegrationTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("DB ok")))
-                .andExpect(content().string(containsString("19 – remove other bluegrass charts")))
+                .andExpect(content().string(containsString("20 – no friday polling")))
                 .andExpect(content().string(containsString("Bluegrass Today Weekly")))
                 .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
                 .andExpect(content().string(containsString("Bluegrass Today Gospel")))

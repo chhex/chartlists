@@ -83,7 +83,7 @@ class TaskPageIT extends AbstractIntegrationTest {
                 .andExpect(content().string(containsString("Scrape Weekly")))
                 .andExpect(content().string(containsString("Scrape Grassicana")))
                 .andExpect(content().string(containsString("Scrape Gospel")))
-                .andExpect(content().string(containsString("daily 09:15 + Fridays 12–23 hourly (:05)")))
+                .andExpect(content().string(containsString("daily 09:15")))
                 .andExpect(content().string(containsString("Scheduler switched off globally")))
                 .andExpect(content().string(containsString("never run")));
     }

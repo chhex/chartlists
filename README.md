@@ -33,9 +33,8 @@ Chart website ──(scrape)──► dated list ──(match)──► Spotify 
   *Uses:* the Spotify Web API playlist endpoints via `RestClient`; OAuth 2.0 authorization code flow
   implemented directly (no Spring Security); tokens encrypted with the JDK's AES-GCM (`javax.crypto`).
 - **Timing**: charts are fetched by scheduled, recurring tasks. When a scrape finds a new edition, its songs are
-  matched and its playlist is written right away. Bluegrass Today's weekly charts, for example, are checked
-  every hour on Friday afternoons (Zurich time), when they are published, so the playlists are current
-  within about an hour.
+  matched and its playlist is written right away. Bluegrass Today posts its weekly charts on Friday morning
+  (Central Time); the daily run on Saturday morning (Zurich time) picks them up.
   *Uses:* Spring's `TaskScheduler` with cron triggers; the schedules live in the database (table
   `SCHEDULED_TASK`), so tasks can be enabled, disabled and run on demand from the *Tasks* page without a restart.
 - **UI**: server-side HTML with [Thymeleaf](https://www.thymeleaf.org); texts in `messages.properties`.
@@ -88,8 +87,7 @@ Page **Tasks**: all scheduled tasks with next and last run, "run now" and enable
 
 | Time (Europe/Zurich) | Task |
 |---|---|
-| daily 09:15, Friday hourly 12:05–23:05 | scrape Bluegrass Today Weekly, Grassicana, Gospel |
-| daily 09:15 | scrape Bluegrass Today Monthly |
+| daily 09:15 | scrape Bluegrass Today Weekly, Grassicana, Gospel, Monthly |
 | daily 09:20–09:25 | scrape the other charts |
 | daily 09:30 | search songs not searched yet (safety net) |
 | daily 09:45 | write all playlists (safety net) |
