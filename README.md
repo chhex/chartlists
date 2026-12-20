@@ -260,31 +260,36 @@ The version is shown on the home page.
 
 ## Ideas
 
-- **Derived charts**: a year chart from the weekly data, a combined Bluegrass Today playlist, risers.
-- **One-off playlists** for annual charts: frozen at year end ("Salsa RD 2026").
-- **More sources** – each one checked first: publicly accessible, scraping allowed, how well the genre
-  matches on Spotify.
-- **Bilingual UI** (English/German).
-- **Login** dedicated Login
-- **Public read-only view** with login only for actions.
-- **Multiple users and roles**, if there is real interest and it is feasible (costs etc.).
-- **Apple Music** – to be investigated (playlist editing via the API is limited).
-- **MusicBrainz/ISRC** as an objective song identity.
-- **Two instances from one repository**: a personal instance (Personal tier app, family charts) and one for
-  Bluegrass Today (their own Business tier app, only their charts). `main` keeps deploying to the personal
-  instance; the Bluegrass Today instance gets only tagged releases (`v0.20.0`) via a second, tag-triggered
-  deploy job. Tags rather than a long-lived release branch, so fixes never have to be applied twice.
-  Own database, `.env` and hostname per instance; a later hand-over is just moving that instance.
-- **Which charts an instance has**, in three stages:
-  1. *Configuration filter*: e.g. `app.sites=BLUEGRASS_TODAY` or `*`; charts of other sites are disabled
-     at startup. Enough for two instances.
-  2. *Charts declared on the parser*: an annotation such as `@ChartSource(site = …, charts = { @ChartDef(…) })`
-     describes a site and its charts next to its parser; at startup the app syncs them into the database,
-     filtered by `app.sites`. Flyway stays responsible for the schema only.
-  3. *One module (jar) per parser*: only worth it if third parties write parsers. Until then: one package
-     per parser, so the step to modules stays mechanical.
-- **Web chart generator**: from an imported list, generate an HTML chart snippet with an embedded Spotify
-  player – a page template and a place to upload it.
+Ticked ideas are done; they stay here for the record.
+
+- [x] **Top-N playlists**: a playlist can be limited to the top N of its chart (Top 20 / Top 30 for Bluegrass Today).
+- [x] **Chart import from a meta format** (Excel/CSV): uploaded in the app, with a release time for embargoed
+    charts.
+- [ ] **Derived charts**: a year chart from the weekly data, a combined Bluegrass Today playlist, risers.
+- [ ] **One-off playlists** for annual charts: frozen at year end ("Salsa RD 2026").
+- [ ] **More sources** – each one checked first: publicly accessible, scraping allowed, how well the genre
+    matches on Spotify.
+- [ ] **Bilingual UI** (English/German).
+- [ ] **Login**: a dedicated login.
+- [ ] **Public read-only view** with login only for actions.
+- [ ] **Multiple users and roles**, if there is real interest and it is feasible (costs etc.).
+- [ ] **Apple Music** – to be investigated (playlist editing via the API is limited).
+- [ ] **MusicBrainz/ISRC** as an objective song identity.
+- [ ] **Two instances from one repository**: a personal instance (Personal tier app, family charts) and one for
+    Bluegrass Today (their own Business tier app, only their charts). `main` keeps deploying to the personal
+    instance; the Bluegrass Today instance gets only tagged releases (`v0.20.0`) via a second, tag-triggered
+    deploy job. Tags rather than a long-lived release branch, so fixes never have to be applied twice.
+    Own database, `.env` and hostname per instance; a later hand-over is just moving that instance.
+- [ ] **Which charts an instance has**, in three stages:
+    1. *Configuration filter*: e.g. `app.sites=BLUEGRASS_TODAY` or `*`; charts of other sites are disabled
+       at startup. Enough for two instances.
+    2. *Charts declared on the parser*: an annotation such as `@ChartSource(site = …, charts = { @ChartDef(…) })`
+       describes a site and its charts next to its parser; at startup the app syncs them into the database,
+       filtered by `app.sites`. Flyway stays responsible for the schema only.
+    3. *One module (jar) per parser*: only worth it if third parties write parsers. Until then: one package
+       per parser, so the step to modules stays mechanical.
+- [ ] **Web chart generator**: from an imported list, generate an HTML chart snippet with an embedded Spotify
+    player – a page template and a place to upload it.
 
 ## License
 
