@@ -111,6 +111,24 @@ public class PlaylistWriter {
         return Optional.of(write(t, new Tokens(), false));
     }
 
+    /**
+     * Embargoed lists whose release time has come: write their playlists, creating them if necessary
+     * (the playlist of an import-only chart such as a year-end list doesn't exist before). A failed write
+     * is tried again on the next run.
+     */
+    public synchronized List<ChartResult> writeReleased() {
+        long serviceId = matchService.spotifyServiceId();
+        Tokens tokens = new Tokens();
+        List<ChartResult> results = new ArrayList<>();
+        for (long chartId : repo.chartsWithNewlyReleasedList(serviceId)) {
+            repo.target(chartId, serviceId).ifPresent(t -> results.add(write(t, tokens, false)));
+        }
+        if (!results.isEmpty()) {
+            log.info("Released lists: {}", new Summary(results).text());
+        }
+        return results;
+    }
+
     /** After a match changed (approve, link, correct, reset): rewrite the playlists whose current list has it. */
     public List<ChartResult> afterMatchChange(long basisId) {
         List<ChartResult> results = new ArrayList<>();
@@ -195,8 +213,14 @@ public class PlaylistWriter {
         }
     }
 
-    /** Weekly with date ("· 27.11.2026"), monthly with month ("· November 2026"), yearly with year ("· 2026"). */
+    /**
+     * Weekly with date ("· 27.11.2026"), monthly with month ("· November 2026"), yearly with year ("· 2026"),
+     * one-off just the chart name.
+     */
     static String name(String chartName, String periodicity, CurrentList list) {
+        if ("ONE_OFF".equals(periodicity)) {
+            return chartName;
+        }
         if ("YEARLY".equals(periodicity)) {
             return chartName + " · " + list.chartDate().getYear();
         }

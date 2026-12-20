@@ -1,0 +1,134 @@
+package ch.chris.chartlists.importer;
+
+import ch.chris.chartlists.AbstractIntegrationTest;
+import ch.chris.chartlists.playlist.PlaylistWriter;
+import ch.chris.chartlists.spotify.SpotifyAccountRepository;
+import ch.chris.chartlists.spotify.SpotifyApi;
+import ch.chris.chartlists.spotify.SpotifyApi.CreatedPlaylist;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Import with embargo against real Postgres; Spotify HTTP mocked. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class ListImportIT extends AbstractIntegrationTest {
+
+    @MockitoBean SpotifyApi api;
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired SpotifyAccountRepository accounts;
+    @Autowired PlaylistWriter writer;
+
+    long top50Id;
+
+    private static final MockMultipartFile CSV = new MockMultipartFile("file", "top50.csv", "text/csv",
+            "Rank,Artist,Title\n1,Authentic Unlimited,City Of Angels\n2,Tim Stafford,Typhoon\n"
+                    .getBytes(StandardCharsets.UTF_8));
+
+    @BeforeEach
+    void setUp() {
+        jdbc.update("DELETE FROM CHART_LIST");
+        jdbc.update("DELETE FROM SEARCH_BASIS");
+        jdbc.update("""
+                UPDATE CHART_PLAYLIST SET EXTERNAL_ID = NULL, LAST_CHART_LIST_ID = NULL, LAST_TRACK_IDS = NULL,
+                       TRACK_COUNT = NULL, LAST_WRITTEN_AT = NULL, ENABLED = true, SPOTIFY_ACCOUNT_ID = NULL""");
+        accounts.deleteAll();
+        accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
+        top50Id = jdbc.queryForObject("SELECT ID FROM CHART WHERE CODE = 'BGT_TOP50_2026'", Long.class);
+        when(api.searchTracks(anyString(), anyString(), eq(10))).thenReturn(List.of());
+        when(api.createPlaylist(eq("acc"), anyString(), anyString(), anyBoolean())).thenAnswer(inv ->
+                new CreatedPlaylist("top50", inv.getArgument(1), Map.of()));
+    }
+
+    @Test
+    void formSuggestsNextFridayCentral() throws Exception {
+        mvc.perform(get("/charts/{id}/import", top50Id))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Import list: Bluegrass Today Top 50 Songs of 2026")))
+                .andExpect(content().string(containsString("value=\"08:00\"")))
+                .andExpect(content().string(containsString("America/Chicago")));
+    }
+
+    @Test
+    void embargoedListIsWrittenOnlyAfterRelease() throws Exception {
+        mvc.perform(multipart("/charts/{id}/import", top50Id).file(CSV)
+                        .param("chartDate", "2026-12-28")
+                        .param("releaseDate", "2099-12-28")
+                        .param("releaseTime", "08:00")
+                        .param("zone", "America/Chicago"))
+                .andExpect(redirectedUrlPattern("/lists/*"))
+                .andExpect(flash().attribute("success", containsString("imported with 2 songs. Embargoed until")));
+
+        Long listId = jdbc.queryForObject("SELECT ID FROM CHART_LIST WHERE CHART_ID = ?", Long.class, top50Id);
+        assertThat(jdbc.queryForObject("SELECT ORIGIN FROM CHART_LIST WHERE ID = ?", String.class, listId))
+                .isEqualTo("IMPORT");
+        assertThat(jdbc.queryForObject("SELECT TITLE FROM CHART_LIST WHERE ID = ?", String.class, listId))
+                .isEqualTo("Bluegrass Today Top 50 Songs of 2026");
+
+        // Under embargo: neither the release run nor the regular playlist task shows it
+        assertThat(writer.writeReleased()).isEmpty();
+        assertThat(writer.writeAll().text()).contains("Bluegrass Today Top 50 Songs of 2026: no list yet");
+        verify(api, never()).createPlaylist(any(), eq("Bluegrass Today Top 50 Songs of 2026"), any(), anyBoolean());
+
+        jdbc.update("UPDATE CHART_LIST SET RELEASE_AT = now() - interval '1 minute' WHERE ID = ?", listId);
+
+        assertThat(writer.writeReleased()).hasSize(1);
+        verify(api).createPlaylist(eq("acc"), eq("Bluegrass Today Top 50 Songs of 2026"), contains("0 of 2 songs"),
+                eq(true));
+        assertThat(writer.writeReleased()).isEmpty();   // written once
+    }
+
+    @Test
+    void sameDateNeedsReplace() throws Exception {
+        mvc.perform(multipart("/charts/{id}/import", top50Id).file(CSV).param("chartDate", "2026-12-28"))
+                .andExpect(flash().attribute("success", containsString("Released right away.")));
+
+        mvc.perform(multipart("/charts/{id}/import", top50Id).file(CSV).param("chartDate", "2026-12-28"))
+                .andExpect(redirectedUrlPattern("/charts/*/import"))
+                .andExpect(flash().attribute("error", containsString("Tick \"replace\"")));
+
+        mvc.perform(multipart("/charts/{id}/import", top50Id).file(CSV).param("chartDate", "2026-12-28")
+                        .param("replace", "true"))
+                .andExpect(flash().attribute("success", containsString("replaced with 2 songs")));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM CHART_LIST WHERE CHART_ID = ?", Integer.class, top50Id))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void badFileShowsTheReason() throws Exception {
+        MockMultipartFile bad = new MockMultipartFile("file", "x.csv", "text/csv",
+                "Name,Song\nA,a\n".getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/charts/{id}/import", top50Id).file(bad).param("chartDate", "2026-12-28"))
+                .andExpect(flash().attribute("error", containsString("No header row")));
+    }
+}

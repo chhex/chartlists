@@ -11,7 +11,8 @@ Never expose it to the internet without such a proxy: anyone reaching it could t
 ## How it works
 
 ```
-Chart website ──(scrape)──► dated list ──(match)──► Spotify tracks ──(write)──► rolling playlist
+Chart website ──(scrape)──┐
+Spreadsheet ───(import)───┴► dated list ──(match)──► Spotify tracks ──(write)──► rolling playlist
 ```
 
 - **Scrape**: every chart is fetched on a schedule. Each new edition becomes a dated list,
@@ -19,6 +20,13 @@ Chart website ──(scrape)──► dated list ──(match)──► Spotify 
   *Uses:* [jsoup](https://jsoup.org) to fetch and parse the HTML pages; Jackson (part of Spring Boot) for
   data embedded as JSON (Monitor Latino); Spring JDBC (`JdbcClient`) and PostgreSQL to store lists and entries,
   source-specific fields as JSONB.
+- **Import**: a list can also be uploaded as a spreadsheet (.xlsx/.xls) or CSV, optionally **under embargo**
+  until a release time (e.g. Friday 8:00 America/Chicago). Columns are found by their header (Rank/TW,
+  LW/LM, Artist, Title/Song, Label). Matching starts right away, so the queue can be worked through before
+  the release; no playlist shows the list until then, and a check every 5 minutes writes the playlists at
+  release time. Charts that only get lists by import (e.g. a year-end list) have `PARSER = 'IMPORT'`.
+  If the scraper later finds the same edition (same date), the imported list is kept.
+  *Uses:* [Apache POI](https://poi.apache.org) to read spreadsheets; CSV is read by a few lines of Java.
 - **Match**: each song is searched on Spotify and scored (title, artist, year, live/karaoke versions).
   Sure matches (score ≥ 0.90) are used directly. Everything else goes to a non-blocking **approval queue**,
   where the admin confirms a candidate, pastes a Spotify link, corrects the search term or skips the song
@@ -44,6 +52,7 @@ Chart website ──(scrape)──► dated list ──(match)──► Spotify 
 | Site | Parser (`CHART.PARSER`) | Charts | Playlists |
 |---|---|---|---|
 | Bluegrass Today | `BGT_CHART` (weekly layout with 8 columns, monthly layout with 4) | Weekly, Grassicana, Gospel, Monthly | private for now |
+| Bluegrass Today | `IMPORT` (spreadsheet sent by Bluegrass Today) | Top 50 Songs of 2026 | public |
 | Monitor Latino | `MONITOR_LATINO` (JSON embedded in the page) | Salsa RD, Bachata RD (annual running total) | private (no terms found) |
 | Roots Music Report | `RMR_SONG_CHART` (one parser, the genre is in the URL) | Country, Folk, Blues, R&B; Acoustic/Soul/Classic Blues | private (terms: personal use) |
 
@@ -184,7 +193,9 @@ SCHEDULED_TASK ──1:n──► TASK_RUN (run log)
 - `CHART_ENTRY`: typed core columns (`CURRENT_RANK`, `TIE`, `PREVIOUS_PERIOD_RANK`, `ARTIST`, `SONG_TITLE`,
   `LABEL`, `SONGWRITERS`, `PERIOD_SPINS`) plus `EXTRA` (JSONB) for source-specific fields. Known keys are
   described in `ExtraField`; the list view only shows columns that have values.
-- `PERIODICITY`: `WEEKLY`, `MONTHLY` or `YEARLY` – decides list titles, playlist names and column headers.
+- `PERIODICITY`: `WEEKLY`, `MONTHLY`, `YEARLY` or `ONE_OFF` (a single list, named after the chart) –
+  decides list titles, playlist names and column headers.
+- `CHART_LIST.ORIGIN` (`SCRAPE` or `IMPORT`) and `CHART_LIST.RELEASE_AT` (embargo; empty = released).
 - `SEARCH_MATCH` statuses:
 
   | Status | Meaning | In playlist |
@@ -272,9 +283,7 @@ The version is shown on the home page.
      filtered by `app.sites`. Flyway stays responsible for the schema only.
   3. *One module (jar) per parser*: only worth it if third parties write parsers. Until then: one package
      per parser, so the step to modules stays mechanical.
-- **Chart import from a meta format** (Excel first): a defined column set (rank, last week, artist, title,
-  label, …), uploaded in the app, with a release time for embargoed charts.
-- **Web chart generator**: from the same meta format, generate an HTML chart snippet with an embedded Spotify
+- **Web chart generator**: from an imported list, generate an HTML chart snippet with an embedded Spotify
   player – a page template and a place to upload it.
 
 ## License

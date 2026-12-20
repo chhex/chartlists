@@ -15,7 +15,7 @@
 
     <groupId>ch.chris</groupId>
     <artifactId>chartlists</artifactId>
-    <version>0.20.0</version>
+    <version>0.21.0</version>
     <name>chartlists</name>
     <description>Musik-Charts scrapen und als Playlists bereitstellen</description>
 
@@ -26,6 +26,12 @@
     </properties>
 
     <dependencies>
+        <!-- Excel import of chart lists (Bluegrass Today sends its charts as a spreadsheet) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.3.0</version>
+        </dependency>
         <!-- Web + serverseitiges UI -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

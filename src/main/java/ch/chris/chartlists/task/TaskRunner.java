@@ -57,7 +57,7 @@ public class TaskRunner {
      * (only if the playlist exists or has an owner, see {@link PlaylistWriter#writeIfReady}).
      * Errors here do not fail the scrape; the daily MATCH and PLAYLIST tasks remain as a safety net.
      */
-    String afterNewList(long listId) {
+    public String afterNewList(long listId) {
         StringBuilder sb = new StringBuilder();
         try {
             MatchService.Summary m = matchService.run(listId, false);

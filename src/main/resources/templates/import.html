@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(#{import.title(${chart.name()})})}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main>
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <h2 th:text="#{import.title(${chart.name()})}">Import list: Bluegrass Today Weekly</h2>
+    <p class="muted" th:utext="#{import.help}">help</p>
+
+    <form th:action="@{/charts/{id}/import(id=${chart.id()})}" method="post" enctype="multipart/form-data"
+          class="import-form">
+        <p>
+            <label for="file" th:text="#{import.file}">File</label><br>
+            <input type="file" id="file" name="file" accept=".xlsx,.xls,.csv,.txt" required>
+        </p>
+        <p>
+            <label for="chartDate" th:text="#{import.chartDate}">Chart date</label><br>
+            <input type="date" id="chartDate" name="chartDate" th:value="${defaults.chartDate()}" required>
+            <span class="detail" th:text="#{import.chartDate.help}">help</span>
+        </p>
+        <p>
+            <label for="releaseDate" th:text="#{import.release}">Release</label><br>
+            <input type="date" id="releaseDate" name="releaseDate" th:value="${defaults.releaseDate()}">
+            <input type="time" id="releaseTime" name="releaseTime" th:value="${defaults.releaseTime()}">
+            <select name="zone" th:title="#{import.zone}">
+                <option th:each="z : ${zones}" th:value="${z}" th:text="${z}"
+                        th:selected="${z == defaults.zone().id}">America/Chicago</option>
+            </select>
+            <span class="detail" th:text="#{import.release.help}">help</span>
+        </p>
+        <p>
+            <label><input type="checkbox" name="replace" value="true"> <span th:text="#{import.replace}">replace</span></label>
+        </p>
+        <button type="submit" th:text="#{import.submit}">Import</button>
+    </form>
+</main>
+</body>
+</html>

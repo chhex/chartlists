@@ -51,7 +51,7 @@ public class ScrapeService {
     }
 
     /** "27.11.2026" (weekly), "November 2026" (monthly), "2026 (Stand 30.11.2026)" (yearly running total). */
-    static String periodLabel(String periodicity, LocalDate chartDate) {
+    public static String periodLabel(String periodicity, LocalDate chartDate) {
         return switch (periodicity == null ? "" : periodicity) {
             case "MONTHLY" -> TITLE_MONTH.format(chartDate);
             case "YEARLY" -> chartDate.getYear() + " (Stand " + TITLE_DATE.format(chartDate) + ")";
