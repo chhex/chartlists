@@ -111,6 +111,25 @@ public class ChartListRepository {
         return id.longValue();
     }
 
+    /** List imported from a file; releaseAt null = released right away. */
+    public long insertImportedList(long chartId, String title, LocalDate chartDate, OffsetDateTime releaseAt) {
+        KeyHolder keys = new GeneratedKeyHolder();
+        jdbc.sql("""
+                        INSERT INTO CHART_LIST (CHART_ID, ORIGIN, TITLE, CHART_DATE, RELEASE_AT)
+                        VALUES (:chartId, 'IMPORT', :title, :chartDate, :releaseAt)
+                        """)
+                .param("chartId", chartId)
+                .param("title", title)
+                .param("chartDate", chartDate)
+                .param("releaseAt", releaseAt)
+                .update(keys, "id");
+        Number id = keys.getKey();
+        if (id == null) {
+            throw new IllegalStateException("No ID received for the new list");
+        }
+        return id.longValue();
+    }
+
     public void insertEntries(long listId, List<ParsedEntry> entries) {
         for (ParsedEntry e : entries) {
             jdbc.sql("""

@@ -56,6 +56,9 @@ public class PlaylistRepository {
     static final String WITHIN_RANK =
             "(CAST(:maxRank AS INTEGER) IS NULL OR E.CURRENT_RANK IS NULL OR E.CURRENT_RANK <= :maxRank)";
 
+    /** List L is released: no embargo or embargo over. */
+    static final String RELEASED = "(L.RELEASE_AT IS NULL OR L.RELEASE_AT <= now())";
+
     private final JdbcClient jdbc;
 
     public PlaylistRepository(JdbcClient jdbc) {
@@ -95,7 +98,7 @@ public class PlaylistRepository {
                 .param("id", listId).query(Long.class).optional();
     }
 
-    /** Charts whose current (newest) list contains this search basis. */
+    /** Charts whose current (newest released) list contains this search basis. */
     public List<Long> chartsWithBasisInCurrentList(long basisId) {
         return jdbc.sql("""
                         SELECT DISTINCT L.CHART_ID
@@ -103,10 +106,10 @@ public class PlaylistRepository {
                           JOIN CHART_LIST L ON L.ID = E.CHART_LIST_ID
                          WHERE E.SEARCH_BASIS_ID = :basisId
                            AND L.ID IN (SELECT DISTINCT ON (CHART_ID) ID FROM CHART_LIST
-                                         WHERE CHART_ID IS NOT NULL
+                                         WHERE CHART_ID IS NOT NULL AND %s
                                          ORDER BY CHART_ID, CHART_DATE DESC, ID DESC)
                          ORDER BY L.CHART_ID
-                        """)
+                        """.formatted(RELEASED.replace("L.", "")))
                 .param("basisId", basisId).query(Long.class).list();
     }
 
@@ -114,17 +117,20 @@ public class PlaylistRepository {
         return jdbc.sql(TARGET_SELECT + " WHERE P.ID = :id").param("id", targetId).query(this::mapTarget).optional();
     }
 
-    /** Newest list of a chart; the entry count only counts entries within maxRank (null = all). */
+    /**
+     * Newest released list of a chart – an embargoed list (RELEASE_AT in the future) is not shown yet.
+     * The entry count only counts entries within maxRank (null = all).
+     */
     public Optional<CurrentList> currentList(long chartId, Integer maxRank) {
         return jdbc.sql("""
                         SELECT L.ID, L.TITLE, L.CHART_DATE,
                                (SELECT count(*) FROM CHART_ENTRY E WHERE E.CHART_LIST_ID = L.ID
                                    AND %s) AS ENTRY_COUNT
                           FROM CHART_LIST L
-                         WHERE L.CHART_ID = :chartId
+                         WHERE L.CHART_ID = :chartId AND %s
                          ORDER BY L.CHART_DATE DESC, L.ID DESC
                          LIMIT 1
-                        """.formatted(WITHIN_RANK))
+                        """.formatted(WITHIN_RANK, RELEASED))
                 .param("chartId", chartId)
                 .param("maxRank", maxRank, java.sql.Types.INTEGER)
                 .query((rs, i) -> new CurrentList(rs.getLong("ID"), rs.getString("TITLE"),
@@ -152,6 +158,25 @@ public class PlaylistRepository {
                 .query(String.class)
                 .list();
         return List.copyOf(new LinkedHashSet<>(ids));
+    }
+
+    /**
+     * Charts whose newest released list has an embargo that is over, but whose playlist doesn't show that
+     * list yet – to be written now (also creates a playlist that doesn't exist yet).
+     */
+    public List<Long> chartsWithNewlyReleasedList(long serviceId) {
+        return jdbc.sql("""
+                        SELECT P.CHART_ID
+                          FROM CHART_PLAYLIST P
+                          JOIN LATERAL (SELECT L.ID, L.RELEASE_AT FROM CHART_LIST L
+                                         WHERE L.CHART_ID = P.CHART_ID AND %s
+                                         ORDER BY L.CHART_DATE DESC, L.ID DESC LIMIT 1) CUR ON true
+                         WHERE P.MUSIC_SERVICE_ID = :serviceId AND P.ENABLED
+                           AND CUR.RELEASE_AT IS NOT NULL
+                           AND P.LAST_CHART_LIST_ID IS DISTINCT FROM CUR.ID
+                         ORDER BY P.CHART_ID
+                        """.formatted(RELEASED))
+                .param("serviceId", serviceId).query(Long.class).list();
     }
 
     /** After creating a playlist: remember its ID and the account that owns it. */
