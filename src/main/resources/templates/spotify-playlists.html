@@ -26,6 +26,7 @@
             <td>
                 <span class="artist" th:text="${t.chartName()}">Bluegrass Today Weekly</span>
                 <div class="detail" th:text="(${t.isPublic()} ? #{spotifyPlaylists.createdPublic} : #{spotifyPlaylists.createdPrivate})
+                        + (${t.maxRank() != null} ? ' · ' + #{spotifyPlaylists.topN(${t.maxRank()})} : '')
                         + (${t.enabled()} ? '' : ' · ' + #{spotifyPlaylists.disabled})">created public</div>
             </td>
             <td th:text="${t.accountName()} ?: '–'">Chris</td>

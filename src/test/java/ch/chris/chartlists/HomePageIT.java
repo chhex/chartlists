@@ -27,12 +27,25 @@ class HomePageIT extends AbstractIntegrationTest {
     @Autowired
     org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+    /** "21 – playlist max rank" for V21__playlist_max_rank.sql – the newest migration, as shown on the page. */
+    private static String latestMigration() throws java.io.IOException {
+        var resources = new org.springframework.core.io.support.PathMatchingResourcePatternResolver()
+                .getResources("classpath:db/migration/V*__*.sql");
+        String newest = java.util.Arrays.stream(resources)
+                .map(org.springframework.core.io.Resource::getFilename)
+                .max(java.util.Comparator.comparingInt(f -> Integer.parseInt(f.substring(1, f.indexOf("__")))))
+                .orElseThrow();
+        String version = newest.substring(1, newest.indexOf("__"));
+        String description = newest.substring(newest.indexOf("__") + 2, newest.length() - 4).replace('_', ' ');
+        return version + " – " + description;
+    }
+
     @Test
     void homePageShowsStatusAndCharts() throws Exception {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("DB ok")))
-                .andExpect(content().string(containsString("20 – no friday polling")))
+                .andExpect(content().string(containsString(latestMigration())))
                 .andExpect(content().string(containsString("Bluegrass Today Weekly")))
                 .andExpect(content().string(containsString("Bluegrass Today Grassicana")))
                 .andExpect(content().string(containsString("Bluegrass Today Gospel")))

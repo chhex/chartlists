@@ -88,7 +88,7 @@ public class ListController {
         }
         matches.musicServiceId(MatchService.SPOTIFY).ifPresent(serviceId -> {
             playlists.target(list.chartId(), serviceId).ifPresent(t -> model.addAttribute("playlist", t));
-            boolean current = playlists.currentList(list.chartId())
+            boolean current = playlists.currentList(list.chartId(), null)
                     .map(c -> c.id() == list.id()).orElse(false);
             model.addAttribute("isCurrentList", current);
         });
@@ -98,7 +98,7 @@ public class ListController {
     public String writePlaylist(@PathVariable long id, RedirectAttributes redirect) {
         ChartList list = lists.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "List " + id + " not found"));
-        boolean current = list.chartId() != null && playlists.currentList(list.chartId())
+        boolean current = list.chartId() != null && playlists.currentList(list.chartId(), null)
                 .map(c -> c.id() == id).orElse(false);
         if (!current) {
             redirect.addFlashAttribute("error",

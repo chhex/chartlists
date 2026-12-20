@@ -142,11 +142,11 @@ public class PlaylistWriter {
     }
 
     private ChartResult write(Target t, Tokens tokens, boolean force) {
-        CurrentList list = repo.currentList(t.chartId()).orElse(null);
+        CurrentList list = repo.currentList(t.chartId(), t.maxRank()).orElse(null);
         if (list == null) {
             return new ChartResult(t.chartName(), Outcome.NO_LIST, 0, 0, null);
         }
-        List<String> trackIds = repo.validTrackIds(list.id(), t.serviceId());
+        List<String> trackIds = repo.validTrackIds(list.id(), t.serviceId(), t.maxRank());
         boolean unchanged = t.externalId() != null
                 && Long.valueOf(list.id()).equals(t.lastChartListId())
                 && String.join(",", trackIds).equals(t.lastTrackIds());
