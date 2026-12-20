@@ -11,7 +11,8 @@ import java.util.Map;
 /**
  * Approval-Queue: Songs der aktuellen Listen (pro Chart die neueste), deren Match OPEN oder ERROR ist
  * und die nicht "diese Woche nicht" markiert sind. Ein Song erscheint einmal, auch wenn er in
- * mehreren Charts steht.
+ * mehreren Charts steht. Entries outside a playlist's limit (CHART_PLAYLIST.MAX_RANK) don't need a decision
+ * and are left out.
  */
 @Repository
 public class QueueRepository {
@@ -50,7 +51,9 @@ public class QueueRepository {
                           JOIN CHART_ENTRY E ON E.SEARCH_BASIS_ID = B.ID
                           JOIN CHART_LIST L ON L.ID = E.CHART_LIST_ID
                           JOIN CHART C ON C.ID = L.CHART_ID
+                          LEFT JOIN CHART_PLAYLIST P ON P.CHART_ID = C.ID AND P.MUSIC_SERVICE_ID = :serviceId
                          WHERE M.MUSIC_SERVICE_ID = :serviceId
+                           AND (P.MAX_RANK IS NULL OR E.CURRENT_RANK IS NULL OR E.CURRENT_RANK <= P.MAX_RANK)
                            AND M.STATUS IN ('OPEN', 'ERROR')
                            AND E.SKIPPED_AT IS NULL
                            AND L.ID IN (%s)

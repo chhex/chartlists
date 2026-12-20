@@ -22,7 +22,7 @@ public class PlaylistRepository {
                          String periodicity, long serviceId, String externalId, boolean isPublic, boolean enabled,
                          Long lastChartListId, String lastTrackIds, Integer trackCount,
                          OffsetDateTime lastWrittenAt, String playlistUrlTemplate,
-                         Long accountId, String accountName) {
+                         Long accountId, String accountName, Integer maxRank) {
 
         public String lastWrittenDisplay() {
             return lastWrittenAt == null ? "–" : DISPLAY.format(lastWrittenAt.atZoneSameInstant(ZURICH));
@@ -42,12 +42,19 @@ public class PlaylistRepository {
             SELECT P.ID, P.CHART_ID, C.CODE AS CHART_CODE, C.NAME AS CHART_NAME, C.URL AS CHART_URL, C.PERIODICITY,
                    P.MUSIC_SERVICE_ID, P.EXTERNAL_ID, P.IS_PUBLIC, P.ENABLED, P.LAST_CHART_LIST_ID,
                    P.LAST_TRACK_IDS, P.TRACK_COUNT, P.LAST_WRITTEN_AT, S.PLAYLIST_URL_TEMPLATE,
-                   P.SPOTIFY_ACCOUNT_ID, COALESCE(A.display_name, A.spotify_user_id) AS ACCOUNT_NAME
+                   P.SPOTIFY_ACCOUNT_ID, COALESCE(A.display_name, A.spotify_user_id) AS ACCOUNT_NAME, P.MAX_RANK
               FROM CHART_PLAYLIST P
               JOIN CHART C ON C.ID = P.CHART_ID
               JOIN MUSIC_SERVICE S ON S.ID = P.MUSIC_SERVICE_ID
               LEFT JOIN spotify_account A ON A.id = P.SPOTIFY_ACCOUNT_ID
             """;
+
+    /**
+     * Entry E lies within the playlist's limit :maxRank. Tied entries share a rank, so ties at the border
+     * are included; entries without rank are always included.
+     */
+    static final String WITHIN_RANK =
+            "(CAST(:maxRank AS INTEGER) IS NULL OR E.CURRENT_RANK IS NULL OR E.CURRENT_RANK <= :maxRank)";
 
     private final JdbcClient jdbc;
 
@@ -78,7 +85,8 @@ public class PlaylistRepository {
                 rs.getObject("LAST_CHART_LIST_ID", Long.class), rs.getString("LAST_TRACK_IDS"),
                 rs.getObject("TRACK_COUNT", Integer.class), rs.getObject("LAST_WRITTEN_AT", OffsetDateTime.class),
                 rs.getString("PLAYLIST_URL_TEMPLATE"),
-                rs.getObject("SPOTIFY_ACCOUNT_ID", Long.class), rs.getString("ACCOUNT_NAME"));
+                rs.getObject("SPOTIFY_ACCOUNT_ID", Long.class), rs.getString("ACCOUNT_NAME"),
+                rs.getObject("MAX_RANK", Integer.class));
     }
 
     /** Chart of a list (null for lists without chart). */
@@ -106,16 +114,19 @@ public class PlaylistRepository {
         return jdbc.sql(TARGET_SELECT + " WHERE P.ID = :id").param("id", targetId).query(this::mapTarget).optional();
     }
 
-    public Optional<CurrentList> currentList(long chartId) {
+    /** Newest list of a chart; the entry count only counts entries within maxRank (null = all). */
+    public Optional<CurrentList> currentList(long chartId, Integer maxRank) {
         return jdbc.sql("""
                         SELECT L.ID, L.TITLE, L.CHART_DATE,
-                               (SELECT count(*) FROM CHART_ENTRY E WHERE E.CHART_LIST_ID = L.ID) AS ENTRY_COUNT
+                               (SELECT count(*) FROM CHART_ENTRY E WHERE E.CHART_LIST_ID = L.ID
+                                   AND %s) AS ENTRY_COUNT
                           FROM CHART_LIST L
                          WHERE L.CHART_ID = :chartId
                          ORDER BY L.CHART_DATE DESC, L.ID DESC
                          LIMIT 1
-                        """)
+                        """.formatted(WITHIN_RANK))
                 .param("chartId", chartId)
+                .param("maxRank", maxRank, java.sql.Types.INTEGER)
                 .query((rs, i) -> new CurrentList(rs.getLong("ID"), rs.getString("TITLE"),
                         rs.getObject("CHART_DATE", LocalDate.class), rs.getInt("ENTRY_COUNT")))
                 .optional();
@@ -123,18 +134,20 @@ public class PlaylistRepository {
 
     /**
      * Track-IDs der gueltigen Matches (AUTO, APPROVED, MANUAL_LINK) einer Liste in Chart-Reihenfolge.
-     * Steht derselbe Track zweimal in der Liste, kommt er nur einmal vor.
+     * Steht derselbe Track zweimal in der Liste, kommt er nur einmal vor. Only entries within maxRank (null = all).
      */
-    public List<String> validTrackIds(long listId, long serviceId) {
+    public List<String> validTrackIds(long listId, long serviceId, Integer maxRank) {
         List<String> ids = jdbc.sql("""
                         SELECT M.EXTERNAL_ID
                           FROM CHART_ENTRY E
                           JOIN SEARCH_MATCH M ON M.SEARCH_BASIS_ID = E.SEARCH_BASIS_ID AND M.MUSIC_SERVICE_ID = :serviceId
                          WHERE E.CHART_LIST_ID = :listId
                            AND M.STATUS IN ('AUTO', 'APPROVED', 'MANUAL_LINK')
+                           AND %s
                          ORDER BY E.LIST_POSITION
-                        """)
+                        """.formatted(WITHIN_RANK))
                 .param("listId", listId)
+                .param("maxRank", maxRank, java.sql.Types.INTEGER)
                 .param("serviceId", serviceId)
                 .query(String.class)
                 .list();

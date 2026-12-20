@@ -4,6 +4,8 @@ import ch.chris.chartlists.AbstractIntegrationTest;
 import ch.chris.chartlists.chart.ParsedChart.ParsedEntry;
 import ch.chris.chartlists.list.ChartListRepository;
 import ch.chris.chartlists.match.MatchService;
+import ch.chris.chartlists.match.QueueRepository;
+import ch.chris.chartlists.match.QueueRepository.QueueItem;
 import ch.chris.chartlists.spotify.SpotifyAccountRepository;
 import ch.chris.chartlists.spotify.SpotifyApi;
 import ch.chris.chartlists.spotify.SpotifyApi.CreatedPlaylist;
@@ -64,6 +66,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
     @Autowired TaskRunner taskRunner;
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
+    @Autowired QueueRepository queue;
 
     long weeklyId;
 
@@ -88,7 +91,7 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM SEARCH_BASIS");
         jdbc.update("""
                 UPDATE CHART_PLAYLIST SET EXTERNAL_ID = NULL, LAST_CHART_LIST_ID = NULL, LAST_TRACK_IDS = NULL,
-                       TRACK_COUNT = NULL, LAST_WRITTEN_AT = NULL, ENABLED = true, SPOTIFY_ACCOUNT_ID = NULL,
+                       TRACK_COUNT = NULL, LAST_WRITTEN_AT = NULL, ENABLED = true, SPOTIFY_ACCOUNT_ID = NULL, MAX_RANK = NULL,
                        IS_PUBLIC = (CHART_ID IN (SELECT ID FROM CHART WHERE CODE LIKE 'BGT%'))""");  // wie nach den Migrationen
         accounts.deleteAll();   // shared DB: other ITs may leave further accounts behind
         chrisId = accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
@@ -133,6 +136,33 @@ class PlaylistWriterIT extends AbstractIntegrationTest {
         assertThat(externalId("BGT_WEEKLY")).isEqualTo("pl1");
         assertThat(s.text()).contains("Bluegrass Today Weekly: created, 2 of 3 songs")
                 .contains("Bluegrass Today Gospel: no list yet");
+    }
+
+    @Test
+    void maxRankLimitsPlaylistAndIncludesTiesAtTheBorder() {
+        weekly(LocalDate.of(2026, 12, 4),
+                entry(1, "Authentic Unlimited", "City Of Angels"),
+                new ParsedEntry(2, 2, true, null, "Tim Stafford", "Typhoon", "Label", null, 100, Map.of()),
+                new ParsedEntry(3, 2, true, null, "Ghost Band", "Nowhere Song", "Label", null, 100, Map.of()),
+                entry(4, "Someone", "Fourth Song"));
+        matchService.run(null, false);
+        jdbc.update("UPDATE CHART_PLAYLIST SET MAX_RANK = 2 WHERE CHART_ID = (SELECT ID FROM CHART WHERE CODE = 'BGT_WEEKLY')");
+
+        writer.writeAll();
+
+        verify(api).createPlaylist(eq("acc"), eq("Bluegrass Today Weekly · 04.12.2026"),
+                contains("2 of 3 songs"), anyBoolean());
+        verify(api).replacePlaylistItems("acc", "pl1", List.of("t1", "t3"));
+    }
+
+    @Test
+    void queueLeavesOutSongsBeyondTheLimit() {
+        long serviceId = matchService.spotifyServiceId();
+        assertThat(queue.queue(serviceId)).extracting(QueueItem::searchTitle).contains("Nowhere Song");
+
+        jdbc.update("UPDATE CHART_PLAYLIST SET MAX_RANK = 1 WHERE CHART_ID = (SELECT ID FROM CHART WHERE CODE = 'BGT_WEEKLY')");
+
+        assertThat(queue.queue(serviceId)).extracting(QueueItem::searchTitle).doesNotContain("Nowhere Song");
     }
 
     @Test

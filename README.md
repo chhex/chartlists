@@ -73,6 +73,8 @@ Parser notes:
 - A playlist can be **moved** to another account (a new one is created there, the old one optionally removed)
   or an **existing playlist can be adopted** (after checking its owner; its name, description and content are
   then maintained by the app).
+- A playlist can be **limited to the top N** of its chart (`CHART_PLAYLIST.MAX_RANK`, e.g. Top 20); songs tied
+  at the border are included. Songs beyond the limit don't show up in the approval queue either.
 - Tokens are stored encrypted (AES-256-GCM); the key exists only in the server's environment.
 - I am currently using Spotify's **Development Mode**
   ([quota modes](https://developer.spotify.com/documentation/web-api/concepts/quota-modes)), which allows up to
@@ -164,7 +166,7 @@ SITE ──1:n──► CHART (series, e.g. Weekly; PERIODICITY) ──n:m──
 CHART_ENTRY ──n:1──► SEARCH_BASIS (fixed key, editable search terms)
                        ├──1:n──► CHART_ENTRY_SEARCH (per service) ──1:n──► CHART_ENTRY_SEARCH_RESULT
                        └──1:n──► SEARCH_MATCH (per service: what counts)
-CHART ──1:n──► CHART_PLAYLIST (per service; owner account, last written)
+CHART ──1:n──► CHART_PLAYLIST (per service; owner account, top-N limit, last written)
 MUSIC_SERVICE (streaming service: SPOTIFY) ──1:n──► CHART_ENTRY_SEARCH, SEARCH_MATCH, CHART_PLAYLIST
 SPOTIFY_ACCOUNT (connected accounts, encrypted tokens) ◄──n:1── CHART_PLAYLIST.SPOTIFY_ACCOUNT_ID
 SCHEDULED_TASK ──1:n──► TASK_RUN (run log)
