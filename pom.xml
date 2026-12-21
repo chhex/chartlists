@@ -15,7 +15,7 @@
 
     <groupId>ch.chris</groupId>
     <artifactId>chartlists</artifactId>
-    <version>0.22.0</version>
+    <version>0.23.0</version>
     <name>chartlists</name>
     <description>Musik-Charts scrapen und als Playlists bereitstellen</description>
 
@@ -78,6 +78,13 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Checks that what the app writes matches the documented JSON formats (docs/formats) -->
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>1.5.1</version>
             <scope>test</scope>
         </dependency>
         <dependency>

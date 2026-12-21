@@ -57,6 +57,39 @@ Spreadsheet ───(import)───┴► dated list ──(match)──► S
   `SCHEDULED_TASK`), so tasks can be enabled, disabled and run on demand from the *Tasks* page without a restart.
 - **UI**: server-side HTML with [Thymeleaf](https://www.thymeleaf.org); texts in `messages.properties`.
 
+## Formats
+
+The pipeline has two documented contracts, both with a version number:
+
+- **Input format** `chartlists.input/1` – one edition of a chart as its source publishes it, nothing about
+  Spotify. **Every scraper and importer produces it**; from there on every list goes the same way (store,
+  search, match, queue, playlist, chart page). In memory it is `ParsedChart.ParsedEntry`; as JSON it is
+  described by [`docs/formats/chartlists.input-1.schema.json`](docs/formats/chartlists.input-1.schema.json):
+
+  ```json
+  {
+    "format": "chartlists.input/1",
+    "chart": "BGT_WEEKLY",
+    "chartDate": "2026-12-18",
+    "releaseAt": "2026-12-18T08:00:00-06:00",
+    "entries": [
+      { "rank": 1, "previous": "2", "artist": "Authentic Unlimited", "title": "City Of Angels", "label": "Billy Blue" },
+      { "rank": 2, "tie": true, "previous": "NEW", "artist": "Tim Stafford", "title": "Typhoon" }
+    ]
+  }
+  ```
+
+  Only `format` and `entries` (with `artist` and `title`) are required; without `rank` the position is the
+  rank, and entries sharing a rank are tied. A JSON file can be imported like a spreadsheet; `chart`,
+  `chartDate` and `releaseAt` in the file take precedence over the import form. Every stored list can be
+  downloaded in this format (list page → *download as JSON*), e.g. to correct it and import it again.
+- **Output format** `chartlists.view/1` – the input plus what the pipeline added (release, top-N limit,
+  movement, the Spotify track per entry); the common basis for all renderers (chart page, JSON for other
+  websites). *Planned – see Ideas.*
+
+Tests check that what the app writes matches the schemas (with the
+[networknt json-schema-validator](https://github.com/networknt/json-schema-validator)).
+
 ## Sources
 
 | Site | Parser (`CHART.PARSER`) | Charts | Playlists |
@@ -298,6 +331,14 @@ Ticked ideas are done; they stay here for the record.
     3. *One module (jar) per parser*: only worth it if third parties write parsers. Until then: one package
        per parser, so the step to modules stays mechanical.
 - [x] **Chart page with play buttons**: rendered live from the current list and its matches (proof of concept).
+- [x] **Input format** `chartlists.input/1` documented as a JSON schema, JSON import and export.
+- [ ] **Output format** `chartlists.view/1`: one model for all renderers, a JSON endpoint, the chart page
+    based on it.
+- [ ] **Templates per chart**: a chart can name its own template for the chart page, all built on the output
+    format (the play-button part as a reusable fragment).
+- [ ] **Chart entry tool**: compile a chart by hand in the app – start from last week's list, reorder by drag
+    & drop, add and drop songs; last week's ranks and "NEW" fill in by themselves, and songs are matched on
+    Spotify while typing (no queue). Produces the input format like every other source.
 - [ ] **Chart page as a static file**: written at the same moments as the playlist, for hosting on another
     website (e.g. as a snippet for a chart page of the chart's publisher).
 
