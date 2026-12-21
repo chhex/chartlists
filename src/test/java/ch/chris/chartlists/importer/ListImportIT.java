@@ -36,6 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -85,6 +86,13 @@ class ListImportIT extends AbstractIntegrationTest {
         jdbc.update("DELETE FROM CHART_LIST WHERE CHART_ID = ?", chartId);
         jdbc.update("DELETE FROM CHART_PLAYLIST WHERE CHART_ID = ?", chartId);
         jdbc.update("DELETE FROM CHART WHERE ID = ?", chartId);
+        // chart and site created from a file
+        jdbc.update("DELETE FROM CHART_LIST WHERE CHART_ID IN (SELECT ID FROM CHART WHERE CODE = 'TEST_NEW_CHART')");
+        jdbc.update("DELETE FROM CHART_PLAYLIST WHERE CHART_ID IN (SELECT ID FROM CHART WHERE CODE = 'TEST_NEW_CHART')");
+        jdbc.update("DELETE FROM CHART_MUSIC_GENRE WHERE CHART_ID IN (SELECT ID FROM CHART WHERE CODE = 'TEST_NEW_CHART')");
+        jdbc.update("DELETE FROM CHART WHERE CODE = 'TEST_NEW_CHART'");
+        jdbc.update("DELETE FROM MUSIC_GENRE WHERE NAME = 'Test Folk Rock'");
+        jdbc.update("DELETE FROM SITE WHERE NAME = 'Test Source'");
     }
 
     @Test
@@ -132,10 +140,10 @@ class ListImportIT extends AbstractIntegrationTest {
 
         mvc.perform(multipart("/charts/{id}/import", chartId).file(CSV).param("chartDate", "2026-12-28"))
                 .andExpect(redirectedUrlPattern("/charts/*/import"))
-                .andExpect(flash().attribute("error", containsString("Tick \"replace\"")));
+                .andExpect(flash().attribute("error", containsString("Choose \"replace\"")));
 
         mvc.perform(multipart("/charts/{id}/import", chartId).file(CSV).param("chartDate", "2026-12-28")
-                        .param("replace", "true"))
+                        .param("mode", "REPLACE"))
                 .andExpect(flash().attribute("success", containsString("replaced with 2 songs")));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM CHART_LIST WHERE CHART_ID = ?", Integer.class, chartId))
                 .isEqualTo(1);
@@ -144,8 +152,8 @@ class ListImportIT extends AbstractIntegrationTest {
     @Test
     void jsonBringsItsOwnDateAndReleaseAndRoundTripsThroughTheExport() throws Exception {
         String body = """
-                {"format":"chartlists.input/1","chart":"TEST_IMPORT","chartDate":"2026-12-28",
-                 "releaseAt":"2099-12-28T08:00:00-06:00",
+                {"format":"chartlists.input/1","chart":{"code":"TEST_IMPORT"},
+                 "edition":{"chartDate":"2026-12-28","releaseAt":"2099-12-28T08:00:00-06:00"},
                  "entries":[{"rank":1,"artist":"Authentic Unlimited","title":"City Of Angels","label":"Billy Blue"},
                             {"rank":2,"previous":"NEW","artist":"Tim Stafford","title":"Typhoon"}]}""";
         MockMultipartFile file = new MockMultipartFile("file", "list.json", "application/json",
@@ -170,14 +178,69 @@ class ListImportIT extends AbstractIntegrationTest {
         MockMultipartFile again = new MockMultipartFile("file", "again.json", "application/json",
                 exported.getBytes(StandardCharsets.UTF_8));
         mvc.perform(multipart("/charts/{id}/import", chartId).file(again).param("chartDate", "2026-01-01")
-                        .param("replace", "true"))
+                        .param("mode", "REPLACE"))
                 .andExpect(flash().attribute("success", containsString("replaced with 2 songs")));
+
+        // AUTO: the same file again changes nothing, a changed one replaces
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(again).param("mode", "AUTO"))
+                .andExpect(flash().attribute("success", containsString("is unchanged")));
+        MockMultipartFile changed = new MockMultipartFile("file", "changed.json", "application/json",
+                exported.replace("Typhoon", "Hurricane").getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(changed).param("mode", "AUTO"))
+                .andExpect(flash().attribute("success", containsString("replaced with 2 songs")));
+    }
+
+    @Test
+    void newChartIsCreatedFromTheFileOnlyWhenAsked() throws Exception {
+        String body = """
+                {"format":"chartlists.input/1",
+                 "chart":{"code":"TEST_NEW_CHART","name":"Top Folk Rock Singles (Test)","periodicity":"ONE_OFF",
+                          "source":{"name":"Test Source","url":"https://example.org/charts"},
+                          "genres":["Folk","Test Folk Rock"]},
+                 "edition":{"chartDate":"2026-12-21","origin":"MANUAL"},
+                 "entries":[{"artist":"Big Thief","title":"Simulation Swarm"},{"artist":"Bob Dylan","title":"Like a Rolling Stone"}]}""";
+        MockMultipartFile file = new MockMultipartFile("file", "rym.json", "application/json",
+                body.getBytes(StandardCharsets.UTF_8));
+
+        mvc.perform(multipart("/import").file(file))
+                .andExpect(redirectedUrl("/import"))
+                .andExpect(flash().attribute("error", containsString("Chart TEST_NEW_CHART is unknown")));
+
+        mvc.perform(multipart("/import").file(file).param("createChart", "true"))
+                .andExpect(redirectedUrlPattern("/lists/*"))
+                .andExpect(flash().attribute("success", containsString("Chart TEST_NEW_CHART created (private playlist).")))
+                .andExpect(flash().attribute("success", containsString("\"Top Folk Rock Singles (Test)\" imported with 2 songs")));
+        assertThat(jdbc.queryForObject("""
+                SELECT C.PERIODICITY || '/' || C.PARSER || '/' || S.NAME || '/' || P.IS_PUBLIC
+                  FROM CHART C JOIN SITE S ON S.ID = C.SITE_ID JOIN CHART_PLAYLIST P ON P.CHART_ID = C.ID
+                 WHERE C.CODE = 'TEST_NEW_CHART'""", String.class)).isEqualTo("ONE_OFF/IMPORT/Test Source/false");
+        assertThat(jdbc.queryForObject("""
+                SELECT string_agg(G.NAME, ',' ORDER BY G.NAME) FROM CHART_MUSIC_GENRE CG
+                  JOIN MUSIC_GENRE G ON G.ID = CG.MUSIC_GENRE_ID JOIN CHART C ON C.ID = CG.CHART_ID
+                 WHERE C.CODE = 'TEST_NEW_CHART'""", String.class)).isEqualTo("Folk,Test Folk Rock");
+
+        // the generic page takes JSON only
+        MockMultipartFile csv = new MockMultipartFile("file", "x.csv", "text/csv",
+                "Artist,Title\nA,a\n".getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/import").file(csv))
+                .andExpect(flash().attribute("error", containsString("This page takes JSON files")));
+        mvc.perform(get("/import")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Import a JSON list")));
+    }
+
+    @Test
+    void periodicityMismatchMeansWrongFile() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "list.json", "application/json",
+                ("{\"format\":\"chartlists.input/1\",\"chart\":{\"code\":\"TEST_IMPORT\",\"periodicity\":\"WEEKLY\"},"
+                        + "\"entries\":[{\"artist\":\"A\",\"title\":\"a\"}]}").getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(file).param("chartDate", "2026-12-28"))
+                .andExpect(flash().attribute("error", containsString("is WEEKLY, but it is ONE_OFF – wrong file?")));
     }
 
     @Test
     void jsonForAnotherChartIsRefused() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "list.json", "application/json",
-                "{\"format\":\"chartlists.input/1\",\"chart\":\"BGT_WEEKLY\",\"entries\":[{\"artist\":\"A\",\"title\":\"a\"}]}"
+                "{\"format\":\"chartlists.input/1\",\"chart\":{\"code\":\"BGT_WEEKLY\"},\"entries\":[{\"artist\":\"A\",\"title\":\"a\"}]}"
                         .getBytes(StandardCharsets.UTF_8));
         mvc.perform(multipart("/charts/{id}/import", chartId).file(file).param("chartDate", "2026-12-28"))
                 .andExpect(flash().attribute("error", containsString("The file is for chart BGT_WEEKLY, not for TEST_IMPORT")));

@@ -16,6 +16,7 @@
     <a th:href="@{/queue}"><span th:text="#{nav.queue}">Queue</span><span th:if="${queueCount != null and queueCount > 0}" class="badge"
                                        th:text="${queueCount}">2</span></a>
     <a th:href="@{/tasks}" th:text="#{nav.tasks}">Tasks</a>
+    <a th:href="@{/import}" th:text="#{nav.import}">Import</a>
     <a th:href="@{/spotify}">Spotify</a>
 </header>
 

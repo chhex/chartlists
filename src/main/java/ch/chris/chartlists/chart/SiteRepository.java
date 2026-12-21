@@ -19,6 +19,13 @@ public class SiteRepository {
         this.jdbc = jdbc;
     }
 
+    /** Id of the site with this name; created with the URL if there is none yet. */
+    public long findOrCreate(String name, String url) {
+        jdbc.sql("INSERT INTO SITE (NAME, URL) VALUES (:name, :url) ON CONFLICT (NAME) DO NOTHING")
+                .param("name", name).param("url", url).update();
+        return jdbc.sql("SELECT ID FROM SITE WHERE NAME = :name").param("name", name).query(Long.class).single();
+    }
+
     /** Alle Anbieter mit mindestens einer Chart, alphabetisch. */
     public List<Site> findWithCharts() {
         return jdbc.sql("""

@@ -64,4 +64,36 @@ public class ChartRepository {
                 .optional();
     }
 
+    /**
+     * A chart that only gets lists by import (PARSER 'IMPORT', no scrape task), with its genres (created if
+     * unknown) and a private Spotify playlist row. Returns the new chart's id.
+     */
+    public long createImportChart(String code, String name, String url, String periodicity, long siteId,
+                                  List<String> genres) {
+        long id = jdbc.sql("""
+                        INSERT INTO CHART (CODE, NAME, URL, PARSER, MIN_ENTRIES, PERIODICITY, SITE_ID)
+                        VALUES (:code, :name, :url, 'IMPORT', 1, :periodicity, :siteId)
+                        RETURNING ID
+                        """)
+                .param("code", code).param("name", name).param("url", url)
+                .param("periodicity", periodicity).param("siteId", siteId)
+                .query(Long.class).single();
+        for (String genre : genres) {
+            jdbc.sql("INSERT INTO MUSIC_GENRE (NAME) VALUES (:name) ON CONFLICT (NAME) DO NOTHING")
+                    .param("name", genre).update();
+            jdbc.sql("""
+                            INSERT INTO CHART_MUSIC_GENRE (CHART_ID, MUSIC_GENRE_ID)
+                            SELECT :chartId, ID FROM MUSIC_GENRE WHERE NAME = :name
+                            ON CONFLICT DO NOTHING
+                            """)
+                    .param("chartId", id).param("name", genre).update();
+        }
+        jdbc.sql("""
+                        INSERT INTO CHART_PLAYLIST (CHART_ID, MUSIC_SERVICE_ID, IS_PUBLIC)
+                        SELECT :chartId, ID, false FROM MUSIC_SERVICE WHERE CODE = 'SPOTIFY'
+                        """)
+                .param("chartId", id).update();
+        return id;
+    }
+
 }

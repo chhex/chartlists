@@ -189,6 +189,13 @@ public class ChartListRepository {
                 .list();
     }
 
+    /** Embargo of a list; empty = released right away. */
+    public Optional<OffsetDateTime> releaseAt(long id) {
+        List<OffsetDateTime> found = jdbc.sql("SELECT RELEASE_AT FROM CHART_LIST WHERE ID = :id").param("id", id)
+                .query((rs, i) -> rs.getObject("RELEASE_AT", OffsetDateTime.class)).list();
+        return found.isEmpty() ? Optional.empty() : Optional.ofNullable(found.get(0));
+    }
+
     public Optional<ChartList> findById(long id) {
         return jdbc.sql(LIST_SELECT + " WHERE L.ID = :id")
                 .param("id", id)
