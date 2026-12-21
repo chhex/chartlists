@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(#{importJson.title})}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main>
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <h2 th:text="#{importJson.title}">Import a JSON list</h2>
+    <p class="muted" th:utext="#{importJson.help}">help</p>
+
+    <form th:action="@{/import}" method="post" enctype="multipart/form-data" class="import-form">
+        <p>
+            <label for="file" th:text="#{import.file}">File</label><br>
+            <input type="file" id="file" name="file" accept=".json" required>
+        </p>
+        <p>
+            <label for="mode" th:text="#{import.mode}">If this list already exists</label><br>
+            <select id="mode" name="mode">
+                <option value="NEW" th:text="#{import.mode.NEW}">stop</option>
+                <option value="REPLACE" th:text="#{import.mode.REPLACE}">replace it</option>
+                <option value="AUTO" th:text="#{import.mode.AUTO}">replace it, unless identical</option>
+            </select>
+            <span class="detail" th:text="#{import.mode.help}">help</span>
+        </p>
+        <p>
+            <label><input type="checkbox" name="createChart" value="true"> <span th:text="#{importJson.createChart}">create the chart</span></label>
+        </p>
+        <button type="submit" th:text="#{import.submit}">Import</button>
+    </form>
+</main>
+</body>
+</html>

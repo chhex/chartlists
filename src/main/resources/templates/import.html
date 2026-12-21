@@ -31,7 +31,13 @@
             <span class="detail" th:text="#{import.release.help}">help</span>
         </p>
         <p>
-            <label><input type="checkbox" name="replace" value="true"> <span th:text="#{import.replace}">replace</span></label>
+            <label for="mode" th:text="#{import.mode}">If this list already exists</label><br>
+            <select id="mode" name="mode">
+                <option value="NEW" th:text="#{import.mode.NEW}">stop</option>
+                <option value="REPLACE" th:text="#{import.mode.REPLACE}">replace it</option>
+                <option value="AUTO" th:text="#{import.mode.AUTO}">replace it, unless identical</option>
+            </select>
+            <span class="detail" th:text="#{import.mode.help}">help</span>
         </p>
         <button type="submit" th:text="#{import.submit}">Import</button>
     </form>

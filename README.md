@@ -64,25 +64,51 @@ The pipeline has two documented contracts, both with a version number:
 - **Input format** `chartlists.input/1` – one edition of a chart as its source publishes it, nothing about
   Spotify. **Every scraper and importer produces it**; from there on every list goes the same way (store,
   search, match, queue, playlist, chart page). In memory it is `ParsedChart.ParsedEntry`; as JSON it is
-  described by [`docs/formats/chartlists.input-1.schema.json`](docs/formats/chartlists.input-1.schema.json):
+  described by [`docs/formats/chartlists.input-1.schema.json`](docs/formats/chartlists.input-1.schema.json).
+  A file is self-describing – three parts of data and one optional instruction:
 
   ```json
   {
     "format": "chartlists.input/1",
-    "chart": "BGT_WEEKLY",
-    "chartDate": "2026-12-18",
-    "releaseAt": "2026-12-18T08:00:00-06:00",
+    "chart": {
+      "code": "BGT_WEEKLY",
+      "name": "Bluegrass Today Weekly Airplay Chart",
+      "periodicity": "WEEKLY",
+      "source": { "name": "Bluegrass Today", "url": "https://bluegrasstoday.com/charts/" },
+      "genres": ["Bluegrass"]
+    },
+    "edition": {
+      "title": "Bluegrass Today Weekly Airplay Chart – 18.12.2026",
+      "chartDate": "2026-12-18",
+      "releaseAt": "2026-12-18T08:00:00-06:00",
+      "sourceUrl": "https://bluegrasstoday.com/charts/",
+      "retrievedAt": "2026-12-19T09:15:02+01:00",
+      "origin": "SCRAPE"
+    },
     "entries": [
       { "rank": 1, "previous": "2", "artist": "Authentic Unlimited", "title": "City Of Angels", "label": "Billy Blue" },
       { "rank": 2, "tie": true, "previous": "NEW", "artist": "Tim Stafford", "title": "Typhoon" }
-    ]
+    ],
+    "import": { "mode": "AUTO", "createChart": false }
   }
   ```
 
-  Only `format` and `entries` (with `artist` and `title`) are required; without `rank` the position is the
-  rank, and entries sharing a rank are tied. A JSON file can be imported like a spreadsheet; `chart`,
-  `chartDate` and `releaseAt` in the file take precedence over the import form. Every stored list can be
-  downloaded in this format (list page → *download as JSON*), e.g. to correct it and import it again.
+  - `chart` – what stays the same. Only `code` is required; it is the key. If the app knows the chart, its own
+    description counts (a different `periodicity` is an error – probably the wrong file –, a different name a
+    warning). If not, the chart can be **created from the file** (with `name`, `periodicity`, `source`; parser
+    `IMPORT`, private playlist) – but only when asked to, so a typo in the code doesn't silently create a chart.
+  - `edition` – this one list, all optional: `title` (otherwise generated), `chartDate` (with the chart code it
+    identifies the edition), `releaseAt` (embargo), and – informational – `sourceUrl`, `retrievedAt`, `origin`.
+  - `entries` – in list order. Only `artist` and `title` are required; without `rank` the position is the rank,
+    and entries sharing a rank are tied.
+  - `import` – an **instruction to the importer, not data**: `mode` says what happens if the edition already
+    exists – `NEW` stop (default), `REPLACE` overwrite, `AUTO` nothing if identical, otherwise overwrite (safe
+    to import the same file twice) – and `createChart` allows creating an unknown chart. It takes precedence
+    over the import form. The export never writes it, so an exported file can always be imported again.
+
+  JSON files are imported on the page *Import* (chart taken from the file) or on a chart's import page; every
+  stored list can be downloaded in this format (list page → *download as JSON*), e.g. to correct it and import
+  it again.
 - **Output format** `chartlists.view/1` – the input plus what the pipeline added (release, top-N limit,
   movement, the Spotify track per entry); the common basis for all renderers (chart page, JSON for other
   websites). *Planned – see Ideas.*
@@ -331,7 +357,8 @@ Ticked ideas are done; they stay here for the record.
     3. *One module (jar) per parser*: only worth it if third parties write parsers. Until then: one package
        per parser, so the step to modules stays mechanical.
 - [x] **Chart page with play buttons**: rendered live from the current list and its matches (proof of concept).
-- [x] **Input format** `chartlists.input/1` documented as a JSON schema, JSON import and export.
+- [x] **Input format** `chartlists.input/1` documented as a JSON schema, JSON import and export; charts can be
+    created from a file (e.g. one-off lists).
 - [ ] **Output format** `chartlists.view/1`: one model for all renderers, a JSON endpoint, the chart page
     based on it.
 - [ ] **Templates per chart**: a chart can name its own template for the chart page, all built on the output

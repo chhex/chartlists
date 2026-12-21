@@ -2,45 +2,72 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/chhex/chartlists/docs/formats/chartlists.input-1.schema.json",
   "title": "chartlists input format, version 1",
-  "description": "One edition of a chart as its source publishes it – nothing about Spotify. Every scraper and importer of chartlists produces this; the order of the entries is the list order.",
+  "description": "One edition of a chart as its source publishes it – nothing about Spotify. Every scraper and importer of chartlists produces this. Data: chart (what stays the same), edition (this one list), entries (in list order). Optional: import (an instruction to the importer, never written by the export).",
   "type": "object",
-  "required": ["format", "entries"],
+  "required": ["format", "chart", "entries"],
   "properties": {
     "format": { "const": "chartlists.input/1" },
-    "chart": {
-      "type": ["string", "null"],
-      "description": "Code of the chart in chartlists (e.g. BGT_WEEKLY). Optional; if given, it must match the chart the file is imported into."
-    },
-    "chartDate": {
-      "type": ["string", "null"],
-      "format": "date",
-      "description": "Date of the edition as the source states it (weekly: day of release, monthly: 1st of the chart month). Optional; otherwise taken from the import form."
-    },
-    "releaseAt": {
-      "type": ["string", "null"],
-      "format": "date-time",
-      "description": "Embargo: no playlist or chart page shows the list before this moment (ISO 8601 with offset). Optional; null or missing = released right away."
-    },
+    "chart": { "$ref": "#/$defs/chart" },
+    "edition": { "$ref": "#/$defs/edition" },
     "entries": {
       "type": "array",
       "minItems": 1,
       "items": { "$ref": "#/$defs/entry" }
-    }
+    },
+    "import": { "$ref": "#/$defs/import" }
   },
+  "additionalProperties": false,
   "$defs": {
+    "chart": {
+      "type": "object",
+      "description": "The chart. Only code is required; it is the key. If chartlists knows the chart, its own description counts (a different periodicity is an error, a different name a warning). If not, the chart can be created from this description – then name, periodicity and source are needed.",
+      "required": ["code"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[A-Z0-9_]+$", "description": "e.g. BGT_WEEKLY" },
+        "name": { "type": "string", "minLength": 1 },
+        "periodicity": { "enum": ["WEEKLY", "MONTHLY", "YEARLY", "ONE_OFF"] },
+        "source": {
+          "type": "object",
+          "description": "Who publishes the chart.",
+          "required": ["name", "url"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "description": "e.g. Bluegrass Today" },
+            "url": { "type": "string", "format": "uri" }
+          },
+          "additionalProperties": false
+        },
+        "genres": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    },
+    "edition": {
+      "type": "object",
+      "description": "This one list. All optional; chartDate is needed unless the import form supplies it.",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "description": "Missing = generated from chart name and date." },
+        "chartDate": {
+          "type": "string", "format": "date",
+          "description": "Date of the edition as the source states it (weekly: day of release, monthly: 1st of the chart month). Together with chart.code it identifies the edition."
+        },
+        "releaseAt": {
+          "type": ["string", "null"], "format": "date-time",
+          "description": "Embargo: no playlist or chart page shows the list before this moment (ISO 8601 with offset). Missing or null = released right away."
+        },
+        "sourceUrl": { "type": "string", "format": "uri", "description": "Where this edition was taken from (informational)." },
+        "retrievedAt": { "type": "string", "format": "date-time", "description": "When it was taken (informational)." },
+        "origin": { "enum": ["SCRAPE", "IMPORT", "MANUAL"], "description": "How it was produced (informational)." }
+      },
+      "additionalProperties": false
+    },
     "entry": {
       "type": "object",
       "required": ["artist", "title"],
       "properties": {
         "rank": {
-          "type": ["integer", "null"],
-          "minimum": 1,
+          "type": ["integer", "null"], "minimum": 1,
           "description": "Rank in this edition. Tied entries share a rank. Missing = position in the list."
         },
-        "tie": {
-          "type": "boolean",
-          "description": "Tied with another entry (\"*12\"). Entries sharing a rank count as tied anyway."
-        },
+        "tie": { "type": "boolean", "description": "Tied with another entry (\"*12\"). Entries sharing a rank count as tied anyway." },
         "previous": {
           "type": ["string", "null"],
           "description": "Rank in the previous period as the source writes it: a number, \"*12\", \"NEW\", \"RE\", \"-\" …"
@@ -49,11 +76,7 @@
         "title": { "type": "string", "minLength": 1 },
         "label": { "type": ["string", "null"] },
         "songwriters": { "type": ["string", "null"] },
-        "spins": {
-          "type": ["integer", "null"],
-          "minimum": 0,
-          "description": "Plays in this period, if the source counts them."
-        },
+        "spins": { "type": ["integer", "null"], "minimum": 0, "description": "Plays in this period, if the source counts them." },
         "extra": {
           "type": ["object", "null"],
           "description": "Source-specific values (string or integer), e.g. twoWeeksAgoRank, weeksOnChart, impressions.",
@@ -61,20 +84,41 @@
         }
       },
       "additionalProperties": false
+    },
+    "import": {
+      "type": "object",
+      "description": "Instruction to the importer, not data. Takes precedence over the import form. The export never writes it, so an exported file can always be imported again.",
+      "properties": {
+        "mode": {
+          "enum": ["NEW", "REPLACE", "AUTO"],
+          "description": "If the edition (chart + chartDate) already exists: NEW = stop (default), REPLACE = overwrite, AUTO = nothing if identical, otherwise overwrite – safe to import the same file twice."
+        },
+        "createChart": { "type": "boolean", "description": "Create the chart from its description if chartlists doesn't know it yet." }
+      },
+      "additionalProperties": false
     }
   },
-  "additionalProperties": false,
   "examples": [
     {
       "format": "chartlists.input/1",
-      "chart": "BGT_WEEKLY",
-      "chartDate": "2026-12-18",
-      "releaseAt": "2026-12-18T08:00:00-06:00",
+      "chart": {
+        "code": "BGT_WEEKLY",
+        "name": "Bluegrass Today Weekly Airplay Chart",
+        "periodicity": "WEEKLY",
+        "source": { "name": "Bluegrass Today", "url": "https://bluegrasstoday.com/charts/" },
+        "genres": ["Bluegrass"]
+      },
+      "edition": {
+        "chartDate": "2026-12-18",
+        "releaseAt": "2026-12-18T08:00:00-06:00",
+        "origin": "IMPORT"
+      },
       "entries": [
         { "rank": 1, "previous": "2", "artist": "Authentic Unlimited", "title": "City Of Angels", "label": "Billy Blue" },
         { "rank": 2, "tie": true, "previous": "NEW", "artist": "Tim Stafford", "title": "Typhoon" },
         { "rank": 2, "tie": true, "previous": "5", "artist": "Della Mae", "title": "Some Song" }
-      ]
+      ],
+      "import": { "mode": "AUTO" }
     }
   ]
 }
