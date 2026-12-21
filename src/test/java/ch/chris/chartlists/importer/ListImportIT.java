@@ -36,6 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -202,7 +203,7 @@ class ListImportIT extends AbstractIntegrationTest {
                 body.getBytes(StandardCharsets.UTF_8));
 
         mvc.perform(multipart("/import").file(file))
-                .andExpect(redirectedUrlPattern("/import"))
+                .andExpect(redirectedUrl("/import"))
                 .andExpect(flash().attribute("error", containsString("Chart TEST_NEW_CHART is unknown")));
 
         mvc.perform(multipart("/import").file(file).param("createChart", "true"))
