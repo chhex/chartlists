@@ -13,6 +13,7 @@ Never expose it to the internet without such a proxy: anyone reaching it could t
 ```
 Chart website ──(scrape)──┐
 Spreadsheet ───(import)───┴► dated list ──(match)──► Spotify tracks ──(write)──► rolling playlist
+                                                                    └──(page)───► chart page with play buttons
 ```
 
 - **Scrape**: every chart is fetched on a schedule. Each new edition becomes a dated list,
@@ -41,6 +42,14 @@ Spreadsheet ───(import)───┴► dated list ──(match)──► S
   Songs still waiting in the queue are left out and added at their chart position once decided.
   *Uses:* the Spotify Web API playlist endpoints via `RestClient`; OAuth 2.0 authorization code flow
   implemented directly (no Spring Security); tokens encrypted with the JDK's AES-GCM (`javax.crypto`).
+- **Chart page**: `/charts/{code}/page` shows the current list of a chart like on its website – rank,
+  movement, last week, song, label – with a play button per song. One Spotify player sits on top; a row's
+  button loads its track into it (pause/resume with the same button). The page is rendered live from the
+  database, so it is always as current as the playlist (approvals and corrections included) and respects an
+  embargo and a top-N limit. Songs not found on Spotify are marked. The page is self-contained (own styles,
+  no app navigation), so it could later be written out as a static file for another website.
+  *Uses:* the [Spotify iFrame API](https://developer.spotify.com/documentation/embeds/references/iframe-api)
+  (`createController`, `loadUri`, `play`); without a Spotify login the embed plays 30-second previews.
 - **Timing**: charts are fetched by scheduled, recurring tasks. When a scrape finds a new edition, its songs are
   matched and its playlist is written right away. Bluegrass Today posts its weekly charts on Friday morning
   (Central Time); the daily run on Saturday morning (Zurich time) picks them up.
@@ -288,8 +297,9 @@ Ticked ideas are done; they stay here for the record.
        filtered by `app.sites`. Flyway stays responsible for the schema only.
     3. *One module (jar) per parser*: only worth it if third parties write parsers. Until then: one package
        per parser, so the step to modules stays mechanical.
-- [ ] **Web chart generator**: from an imported list, generate an HTML chart snippet with an embedded Spotify
-    player – a page template and a place to upload it.
+- [x] **Chart page with play buttons**: rendered live from the current list and its matches (proof of concept).
+- [ ] **Chart page as a static file**: written at the same moments as the playlist, for hosting on another
+    website (e.g. as a snippet for a chart page of the chart's publisher).
 
 ## License
 

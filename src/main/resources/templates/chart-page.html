@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${list != null} ? ${list.title()} : ${chart.name()}">Bluegrass Today Weekly</title>
+    <!--/* Self-contained on purpose: the page should work on its own, later also as a static file elsewhere. */-->
+    <style>
+        :root { --fg: #1f2328; --muted: #656d76; --line: #e3e6ea; --accent: #1db954; --row: #f6f8fa; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: #fff; }
+        main { max-width: 52rem; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
+        h1 { font-size: 1.4rem; margin: 0 0 .2rem; }
+        .sub { color: var(--muted); font-size: .9rem; margin-bottom: 1rem; }
+        .sub a { color: inherit; }
+        .player { position: sticky; top: 0; background: #fff; padding: .5rem 0; z-index: 1; }
+        table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+        th { text-align: left; color: var(--muted); font-weight: 500; font-size: .75rem; text-transform: uppercase;
+             padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
+        td { padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+        tr.playing td { background: var(--row); }
+        .num { width: 3rem; text-align: right; font-variant-numeric: tabular-nums; }
+        .rank { font-weight: 600; }
+        .prev { color: var(--muted); }
+        .mv { width: 1.5rem; text-align: center; font-size: .8rem; }
+        .mv.up { color: #1a7f37; } .mv.down { color: #cf222e; } .mv.new { color: #0969da; font-size: .65rem; font-weight: 600; }
+        .title { font-weight: 600; }
+        .artist, .label { color: var(--muted); font-size: .85rem; }
+        .play { width: 2.6rem; }
+        .play button { width: 2rem; height: 2rem; border-radius: 50%; border: none; background: var(--accent); color: #fff;
+                       cursor: pointer; font-size: .8rem; line-height: 2rem; padding: 0; }
+        .play button:disabled { background: #d0d7de; cursor: default; }
+        .missing { color: var(--muted); font-size: .7rem; }
+        .empty { color: var(--muted); }
+    </style>
+</head>
+<body>
+<main>
+    <h1 th:text="${list != null} ? ${list.title()} : ${chart.name()}">Bluegrass Today Weekly – 18.12.2026</h1>
+
+    <p th:if="${list == null}" class="empty">No list yet.</p>
+
+    <th:block th:if="${list != null}">
+        <div class="sub">
+            <span th:text="${found} + ' of ' + ${rows.size()} + ' songs on Spotify'">18 of 20 songs on Spotify</span>
+            <th:block th:if="${playlistUrl}"> · <a th:href="${playlistUrl}" target="_blank" rel="noopener">open the playlist</a></th:block>
+            · <a th:href="${chart.url()}" target="_blank" rel="noopener">source</a>
+        </div>
+
+        <div class="player"><div id="embed" th:attr="data-uri=${startUri}"></div></div>
+
+        <table>
+            <thead>
+            <tr>
+                <th class="play"></th>
+                <th class="num" th:text="${cols.currentHeader()}">TW</th>
+                <th class="mv"></th>
+                <th class="num" th:if="${cols.showPrevious()}" th:text="${cols.previousHeader()}">LW</th>
+                <th>Song</th>
+                <th>Label</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${rows}" th:attr="data-uri=${r.trackUri()}">
+                <td class="play">
+                    <button th:if="${r.trackUri()}" type="button" title="Play" aria-label="Play">▶</button>
+                    <span th:unless="${r.trackUri()}" class="missing" title="Not found on Spotify">–</span>
+                </td>
+                <td class="num rank" th:text="${r.rank()}">1</td>
+                <td class="mv" th:switch="${r.movement().name()}">
+                    <span th:case="'UP'" class="mv up" title="up">▲</span>
+                    <span th:case="'DOWN'" class="mv down" title="down">▼</span>
+                    <span th:case="'NEW'" class="mv new">NEW</span>
+                </td>
+                <td class="num prev" th:if="${cols.showPrevious()}" th:text="${r.previous()}">2</td>
+                <td>
+                    <div class="title" th:text="${r.title()}">City Of Angels</div>
+                    <div class="artist" th:text="${r.artist()}">Authentic Unlimited</div>
+                </td>
+                <td class="label" th:text="${r.label()}">Billy Blue</td>
+            </tr>
+            </tbody>
+        </table>
+    </th:block>
+</main>
+
+<script th:if="${list != null and startUri != null}" src="https://open.spotify.com/embed/iframe-api/v1" async></script>
+<script th:if="${list != null and startUri != null}">
+    // One player for the whole page (Spotify iFrame API); a row's button loads its track and plays it,
+    // the same button pauses/resumes while that track is loaded.
+    window.onSpotifyIframeApiReady = (IFrameAPI) => {
+        const el = document.getElementById('embed');
+        IFrameAPI.createController(el, {uri: el.dataset.uri, width: '100%', height: 152}, (controller) => {
+            let currentRow = null;
+            let paused = true;
+
+            const show = () => document.querySelectorAll('tbody tr').forEach(tr => {
+                const active = tr === currentRow;
+                tr.classList.toggle('playing', active);
+                const b = tr.querySelector('button');
+                if (b) b.textContent = active && !paused ? '❚❚' : '▶';
+            });
+
+            controller.addListener('playback_update', e => {
+                paused = e.data.isPaused;
+                show();
+            });
+
+            document.querySelectorAll('tbody tr button').forEach(b => b.addEventListener('click', () => {
+                const tr = b.closest('tr');
+                if (tr === currentRow) {
+                    controller.togglePlay();
+                    return;
+                }
+                currentRow = tr;
+                paused = false;
+                show();
+                controller.loadUri(tr.dataset.uri);
+                controller.play();
+            }));
+        });
+    };
+</script>
+</body>
+</html>
