@@ -77,7 +77,9 @@
         <tr th:each="r : ${v.charts()}" th:with="t=${r.playlist()}">
             <td><a th:href="${r.chart().url()}" th:text="${r.chart().name()}" target="_blank" rel="noopener">Weekly</a>
                 <a th:unless="${link}" th:href="@{/charts/{id}/import(id=${r.chart().id()})}" class="detail"
-                   th:title="#{site.import.title}" th:text="#{site.import}">import</a></td>
+                   th:title="#{site.import.title}" th:text="#{site.import}">import</a>
+                <a th:unless="${link}" th:href="@{/charts/{code}/page(code=${r.chart().code()})}" class="detail"
+                   target="_blank" th:title="#{site.page.title}" th:text="#{site.page}">page</a></td>
             <td class="muted" th:text="${r.chart().genres()} ?: '–'">Bluegrass</td>
             <td>
                 <a th:if="${r.latest() != null}" th:href="@{/lists/{id}(id=${r.latest().id()})}"
