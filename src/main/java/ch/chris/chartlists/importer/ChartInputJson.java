@@ -3,6 +3,7 @@ package ch.chris.chartlists.importer;
 import ch.chris.chartlists.chart.ParsedChart.ParsedEntry;
 import ch.chris.chartlists.importer.ListFileReader.ImportException;
 import ch.chris.chartlists.list.ChartEntry;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -55,8 +56,10 @@ public final class ChartInputJson {
         JsonNode root;
         try {
             root = json.readTree(content);
-        } catch (IOException e) {
+        } catch (JsonProcessingException e) {
             throw new ImportException("The JSON could not be read: " + e.getOriginalMessage());
+        } catch (IOException e) {
+            throw new ImportException("The JSON could not be read: " + e.getMessage());
         }
         if (root == null || !root.isObject()) {
             throw new ImportException("The JSON must be an object with \"format\" and \"entries\".");
