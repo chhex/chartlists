@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/chhex/chartlists/docs/formats/chartlists.input-1.schema.json",
+  "title": "chartlists input format, version 1",
+  "description": "One edition of a chart as its source publishes it – nothing about Spotify. Every scraper and importer of chartlists produces this; the order of the entries is the list order.",
+  "type": "object",
+  "required": ["format", "entries"],
+  "properties": {
+    "format": { "const": "chartlists.input/1" },
+    "chart": {
+      "type": ["string", "null"],
+      "description": "Code of the chart in chartlists (e.g. BGT_WEEKLY). Optional; if given, it must match the chart the file is imported into."
+    },
+    "chartDate": {
+      "type": ["string", "null"],
+      "format": "date",
+      "description": "Date of the edition as the source states it (weekly: day of release, monthly: 1st of the chart month). Optional; otherwise taken from the import form."
+    },
+    "releaseAt": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Embargo: no playlist or chart page shows the list before this moment (ISO 8601 with offset). Optional; null or missing = released right away."
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["artist", "title"],
+      "properties": {
+        "rank": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "Rank in this edition. Tied entries share a rank. Missing = position in the list."
+        },
+        "tie": {
+          "type": "boolean",
+          "description": "Tied with another entry (\"*12\"). Entries sharing a rank count as tied anyway."
+        },
+        "previous": {
+          "type": ["string", "null"],
+          "description": "Rank in the previous period as the source writes it: a number, \"*12\", \"NEW\", \"RE\", \"-\" …"
+        },
+        "artist": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "label": { "type": ["string", "null"] },
+        "songwriters": { "type": ["string", "null"] },
+        "spins": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Plays in this period, if the source counts them."
+        },
+        "extra": {
+          "type": ["object", "null"],
+          "description": "Source-specific values (string or integer), e.g. twoWeeksAgoRank, weeksOnChart, impressions.",
+          "additionalProperties": { "type": ["string", "integer"] }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "format": "chartlists.input/1",
+      "chart": "BGT_WEEKLY",
+      "chartDate": "2026-12-18",
+      "releaseAt": "2026-12-18T08:00:00-06:00",
+      "entries": [
+        { "rank": 1, "previous": "2", "artist": "Authentic Unlimited", "title": "City Of Angels", "label": "Billy Blue" },
+        { "rank": 2, "tie": true, "previous": "NEW", "artist": "Tim Stafford", "title": "Typhoon" },
+        { "rank": 2, "tie": true, "previous": "5", "artist": "Della Mae", "title": "Some Song" }
+      ]
+    }
+  ]
+}

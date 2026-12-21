@@ -35,6 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -138,6 +139,48 @@ class ListImportIT extends AbstractIntegrationTest {
                 .andExpect(flash().attribute("success", containsString("replaced with 2 songs")));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM CHART_LIST WHERE CHART_ID = ?", Integer.class, chartId))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void jsonBringsItsOwnDateAndReleaseAndRoundTripsThroughTheExport() throws Exception {
+        String body = """
+                {"format":"chartlists.input/1","chart":"TEST_IMPORT","chartDate":"2026-12-28",
+                 "releaseAt":"2099-12-28T08:00:00-06:00",
+                 "entries":[{"rank":1,"artist":"Authentic Unlimited","title":"City Of Angels","label":"Billy Blue"},
+                            {"rank":2,"previous":"NEW","artist":"Tim Stafford","title":"Typhoon"}]}""";
+        MockMultipartFile file = new MockMultipartFile("file", "list.json", "application/json",
+                body.getBytes(StandardCharsets.UTF_8));
+
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(file).param("chartDate", "2026-01-01"))
+                .andExpect(redirectedUrlPattern("/lists/*"))
+                .andExpect(flash().attribute("success", containsString("Chart date 2026-12-28 and release taken from the file")))
+                .andExpect(flash().attribute("success", containsString("Embargoed until Mon 28.12.2099 08:00 (America/Chicago)")));
+        Long listId = jdbc.queryForObject("SELECT ID FROM CHART_LIST WHERE CHART_ID = ?", Long.class, chartId);
+        assertThat(jdbc.queryForObject("SELECT CHART_DATE FROM CHART_LIST WHERE ID = ?", java.sql.Date.class, listId)
+                .toLocalDate()).isEqualTo(java.time.LocalDate.of(2026, 12, 28));
+
+        String exported = mvc.perform(get("/lists/{id}/input.json", listId))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("TEST_IMPORT-2026-12-28.json")))
+                .andReturn().getResponse().getContentAsString();
+        com.fasterxml.jackson.databind.JsonNode tree = new com.fasterxml.jackson.databind.ObjectMapper().readTree(exported);
+        assertThat(ch.chris.chartlists.FormatSchemas.validate(ch.chris.chartlists.FormatSchemas.INPUT_1, tree)).isEmpty();
+        assertThat(tree.get("entries").get(1).get("previous").asText()).isEqualTo("NEW");
+
+        MockMultipartFile again = new MockMultipartFile("file", "again.json", "application/json",
+                exported.getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(again).param("chartDate", "2026-01-01")
+                        .param("replace", "true"))
+                .andExpect(flash().attribute("success", containsString("replaced with 2 songs")));
+    }
+
+    @Test
+    void jsonForAnotherChartIsRefused() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "list.json", "application/json",
+                "{\"format\":\"chartlists.input/1\",\"chart\":\"BGT_WEEKLY\",\"entries\":[{\"artist\":\"A\",\"title\":\"a\"}]}"
+                        .getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(file).param("chartDate", "2026-12-28"))
+                .andExpect(flash().attribute("error", containsString("The file is for chart BGT_WEEKLY, not for TEST_IMPORT")));
     }
 
     @Test
