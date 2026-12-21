@@ -5,6 +5,7 @@ import ch.chris.chartlists.playlist.PlaylistWriter;
 import ch.chris.chartlists.spotify.SpotifyAccountRepository;
 import ch.chris.chartlists.spotify.SpotifyApi;
 import ch.chris.chartlists.spotify.SpotifyApi.CreatedPlaylist;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,9 +50,9 @@ class ListImportIT extends AbstractIntegrationTest {
     @Autowired SpotifyAccountRepository accounts;
     @Autowired PlaylistWriter writer;
 
-    long top50Id;
+    long chartId;
 
-    private static final MockMultipartFile CSV = new MockMultipartFile("file", "top50.csv", "text/csv",
+    private static final MockMultipartFile CSV = new MockMultipartFile("file", "list.csv", "text/csv",
             "Rank,Artist,Title\n1,Authentic Unlimited,City Of Angels\n2,Tim Stafford,Typhoon\n"
                     .getBytes(StandardCharsets.UTF_8));
 
@@ -64,24 +65,39 @@ class ListImportIT extends AbstractIntegrationTest {
                        TRACK_COUNT = NULL, LAST_WRITTEN_AT = NULL, ENABLED = true, SPOTIFY_ACCOUNT_ID = NULL""");
         accounts.deleteAll();
         accounts.save("chris123", "Chris", SpotifyApi.SCOPES, "ref", "acc", OffsetDateTime.now().plusHours(1));
-        top50Id = jdbc.queryForObject("SELECT ID FROM CHART WHERE CODE = 'BGT_TOP50_2026'", Long.class);
+        // Own import-only chart, removed again after each test (the DB is shared with the other ITs)
+        jdbc.update("""
+                INSERT INTO CHART (CODE, NAME, URL, PARSER, MIN_ENTRIES, PERIODICITY, SITE_ID)
+                SELECT 'TEST_IMPORT', 'Test Year-End List 2026', 'https://example.org/', 'IMPORT', 1, 'ONE_OFF', ID
+                  FROM SITE WHERE NAME = 'Bluegrass Today'""");
+        chartId = jdbc.queryForObject("SELECT ID FROM CHART WHERE CODE = 'TEST_IMPORT'", Long.class);
+        jdbc.update("""
+                INSERT INTO CHART_PLAYLIST (CHART_ID, MUSIC_SERVICE_ID, IS_PUBLIC)
+                SELECT ?, ID, true FROM MUSIC_SERVICE WHERE CODE = 'SPOTIFY'""", chartId);
         when(api.searchTracks(anyString(), anyString(), eq(10))).thenReturn(List.of());
         when(api.createPlaylist(eq("acc"), anyString(), anyString(), anyBoolean())).thenAnswer(inv ->
-                new CreatedPlaylist("top50", inv.getArgument(1), Map.of()));
+                new CreatedPlaylist("pl-import", inv.getArgument(1), Map.of()));
+    }
+
+    @AfterEach
+    void removeTestChart() {
+        jdbc.update("DELETE FROM CHART_LIST WHERE CHART_ID = ?", chartId);
+        jdbc.update("DELETE FROM CHART_PLAYLIST WHERE CHART_ID = ?", chartId);
+        jdbc.update("DELETE FROM CHART WHERE ID = ?", chartId);
     }
 
     @Test
     void formSuggestsNextFridayCentral() throws Exception {
-        mvc.perform(get("/charts/{id}/import", top50Id))
+        mvc.perform(get("/charts/{id}/import", chartId))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Import list: Bluegrass Today Top 50 Songs of 2026")))
+                .andExpect(content().string(containsString("Import list: Test Year-End List 2026")))
                 .andExpect(content().string(containsString("value=\"08:00\"")))
                 .andExpect(content().string(containsString("America/Chicago")));
     }
 
     @Test
     void embargoedListIsWrittenOnlyAfterRelease() throws Exception {
-        mvc.perform(multipart("/charts/{id}/import", top50Id).file(CSV)
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(CSV)
                         .param("chartDate", "2026-12-28")
                         .param("releaseDate", "2099-12-28")
                         .param("releaseTime", "08:00")
@@ -89,38 +105,38 @@ class ListImportIT extends AbstractIntegrationTest {
                 .andExpect(redirectedUrlPattern("/lists/*"))
                 .andExpect(flash().attribute("success", containsString("imported with 2 songs. Embargoed until")));
 
-        Long listId = jdbc.queryForObject("SELECT ID FROM CHART_LIST WHERE CHART_ID = ?", Long.class, top50Id);
+        Long listId = jdbc.queryForObject("SELECT ID FROM CHART_LIST WHERE CHART_ID = ?", Long.class, chartId);
         assertThat(jdbc.queryForObject("SELECT ORIGIN FROM CHART_LIST WHERE ID = ?", String.class, listId))
                 .isEqualTo("IMPORT");
         assertThat(jdbc.queryForObject("SELECT TITLE FROM CHART_LIST WHERE ID = ?", String.class, listId))
-                .isEqualTo("Bluegrass Today Top 50 Songs of 2026");
+                .isEqualTo("Test Year-End List 2026");
 
         // Under embargo: neither the release run nor the regular playlist task shows it
         assertThat(writer.writeReleased()).isEmpty();
-        assertThat(writer.writeAll().text()).contains("Bluegrass Today Top 50 Songs of 2026: no list yet");
-        verify(api, never()).createPlaylist(any(), eq("Bluegrass Today Top 50 Songs of 2026"), any(), anyBoolean());
+        assertThat(writer.writeAll().text()).contains("Test Year-End List 2026: no list yet");
+        verify(api, never()).createPlaylist(any(), eq("Test Year-End List 2026"), any(), anyBoolean());
 
         jdbc.update("UPDATE CHART_LIST SET RELEASE_AT = now() - interval '1 minute' WHERE ID = ?", listId);
 
         assertThat(writer.writeReleased()).hasSize(1);
-        verify(api).createPlaylist(eq("acc"), eq("Bluegrass Today Top 50 Songs of 2026"), contains("0 of 2 songs"),
+        verify(api).createPlaylist(eq("acc"), eq("Test Year-End List 2026"), contains("0 of 2 songs"),
                 eq(true));
         assertThat(writer.writeReleased()).isEmpty();   // written once
     }
 
     @Test
     void sameDateNeedsReplace() throws Exception {
-        mvc.perform(multipart("/charts/{id}/import", top50Id).file(CSV).param("chartDate", "2026-12-28"))
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(CSV).param("chartDate", "2026-12-28"))
                 .andExpect(flash().attribute("success", containsString("Released right away.")));
 
-        mvc.perform(multipart("/charts/{id}/import", top50Id).file(CSV).param("chartDate", "2026-12-28"))
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(CSV).param("chartDate", "2026-12-28"))
                 .andExpect(redirectedUrlPattern("/charts/*/import"))
                 .andExpect(flash().attribute("error", containsString("Tick \"replace\"")));
 
-        mvc.perform(multipart("/charts/{id}/import", top50Id).file(CSV).param("chartDate", "2026-12-28")
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(CSV).param("chartDate", "2026-12-28")
                         .param("replace", "true"))
                 .andExpect(flash().attribute("success", containsString("replaced with 2 songs")));
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM CHART_LIST WHERE CHART_ID = ?", Integer.class, top50Id))
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM CHART_LIST WHERE CHART_ID = ?", Integer.class, chartId))
                 .isEqualTo(1);
     }
 
@@ -128,7 +144,7 @@ class ListImportIT extends AbstractIntegrationTest {
     void badFileShowsTheReason() throws Exception {
         MockMultipartFile bad = new MockMultipartFile("file", "x.csv", "text/csv",
                 "Name,Song\nA,a\n".getBytes(StandardCharsets.UTF_8));
-        mvc.perform(multipart("/charts/{id}/import", top50Id).file(bad).param("chartDate", "2026-12-28"))
+        mvc.perform(multipart("/charts/{id}/import", chartId).file(bad).param("chartDate", "2026-12-28"))
                 .andExpect(flash().attribute("error", containsString("No header row")));
     }
 }

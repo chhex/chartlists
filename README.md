@@ -24,7 +24,8 @@ Spreadsheet ───(import)───┴► dated list ──(match)──► S
   until a release time (e.g. Friday 8:00 America/Chicago). Columns are found by their header (Rank/TW,
   LW/LM, Artist, Title/Song, Label). Matching starts right away, so the queue can be worked through before
   the release; no playlist shows the list until then, and a check every 5 minutes writes the playlists at
-  release time. Charts that only get lists by import (e.g. a year-end list) have `PARSER = 'IMPORT'`.
+  release time. Charts that only get lists by import (e.g. a year-end list) have `PARSER = 'IMPORT'`
+  and `PERIODICITY = 'ONE_OFF'`.
   If the scraper later finds the same edition (same date), the imported list is kept.
   *Uses:* [Apache POI](https://poi.apache.org) to read spreadsheets; CSV is read by a few lines of Java.
 - **Match**: each song is searched on Spotify and scored (title, artist, year, live/karaoke versions).
@@ -52,7 +53,6 @@ Spreadsheet ───(import)───┴► dated list ──(match)──► S
 | Site | Parser (`CHART.PARSER`) | Charts | Playlists |
 |---|---|---|---|
 | Bluegrass Today | `BGT_CHART` (weekly layout with 8 columns, monthly layout with 4) | Weekly, Grassicana, Gospel, Monthly | private for now |
-| Bluegrass Today | `IMPORT` (spreadsheet sent by Bluegrass Today) | Top 50 Songs of 2026 | public |
 | Monitor Latino | `MONITOR_LATINO` (JSON embedded in the page) | Salsa RD, Bachata RD (annual running total) | private (no terms found) |
 | Roots Music Report | `RMR_SONG_CHART` (one parser, the genre is in the URL) | Country, Folk, Blues, R&B; Acoustic/Soul/Classic Blues | private (terms: personal use) |
 
@@ -262,7 +262,7 @@ The version is shown on the home page.
 
 Ticked ideas are done; they stay here for the record.
 
-- [x] **Top-N playlists**: a playlist can be limited to the top N of its chart (Top 20 / Top 30 for Bluegrass Today).
+- [x] **Top-N playlists**: a playlist can be limited to the top N of its chart (e.g. Top 20).
 - [x] **Chart import from a meta format** (Excel/CSV): uploaded in the app, with a release time for embargoed
     charts.
 - [ ] **Derived charts**: a year chart from the weekly data, a combined Bluegrass Today playlist, risers.
