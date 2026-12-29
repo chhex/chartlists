@@ -1,0 +1,289 @@
+{
+    "format": "chartlists.input/1",
+    "chart": {
+        "code": "BGT_GRASSICANA",
+        "name": "Bluegrass Today Grassicana",
+        "periodicity": "WEEKLY",
+        "source": {
+            "name": "Bluegrass Today",
+            "url": "https://bluegrasstoday.com/grassicana-weekly-airplay-chart/"
+        },
+        "genres": [
+            "Americana",
+            "Bluegrass",
+            "Grassicana"
+        ]
+    },
+    "edition": {
+        "title": "Bluegrass Today Grassicana – 18.12.2026",
+        "chartDate": "2026-12-18",
+        "sourceUrl": "https://bluegrasstoday.com/grassicana-weekly-airplay-chart/",
+        "retrievedAt": "2026-12-18T08:15:00.016678Z",
+        "origin": "SCRAPE"
+    },
+    "entries": [
+        {
+            "rank": 1,
+            "tie": false,
+            "previous": "2",
+            "artist": "Jaelee Roberts",
+            "title": "White Liar",
+            "label": "Mountain Home Music Company",
+            "songwriters": "Miranda Lambert; Natalie Hemby",
+            "spins": 167,
+            "extra": {
+                "spins2w": 149,
+                "spinsLw": 141,
+                "spinsTotal": 457,
+                "twoWeeksAgoRank": "2"
+            }
+        },
+        {
+            "rank": 2,
+            "tie": false,
+            "previous": "1",
+            "artist": "Alison Brown, Steve Martin",
+            "title": "Old Town Road (feat. Del McCoury & Dan Tyminski)",
+            "label": "Compass Records",
+            "songwriters": "Atticus Matthew Ross, Kiowa Roukema, Montero Lamar Hill, Steve Martin, Trent Reznor",
+            "spins": 145,
+            "extra": {
+                "spins2w": 137,
+                "spinsLw": 178,
+                "spinsTotal": 460,
+                "twoWeeksAgoRank": "3"
+            }
+        },
+        {
+            "rank": 3,
+            "tie": false,
+            "previous": "D",
+            "artist": "Jaelee Roberts",
+            "title": "If I Go Down With You",
+            "label": "Mountain Home Music Company",
+            "songwriters": "Jeffrey Partin",
+            "spins": 114,
+            "extra": {
+                "spins2w": 15,
+                "spinsLw": 7,
+                "spinsTotal": 136
+            }
+        },
+        {
+            "rank": 4,
+            "tie": false,
+            "previous": "5",
+            "artist": "Sister Sadie",
+            "title": "Marlboros in Muskogee",
+            "label": "Down The Road Records",
+            "songwriters": "Deanie Richardson, Dani Flowers, Jon Randall Stewart, Jessi Alexander",
+            "spins": 101,
+            "extra": {
+                "spins2w": 80,
+                "spinsLw": 84,
+                "spinsTotal": 265,
+                "twoWeeksAgoRank": "*6"
+            }
+        },
+        {
+            "rank": 5,
+            "tie": false,
+            "previous": "*7",
+            "artist": "The Travelin' McCourys",
+            "title": "She Did Break (feat. Garnet Bowman)",
+            "label": "McCoury Music",
+            "songwriters": "Ronnie McCoury, Adam Hood, Donnie Davisson, Chris Davisson",
+            "spins": 97,
+            "extra": {
+                "spins2w": 201,
+                "spinsLw": 70,
+                "spinsTotal": 368,
+                "twoWeeksAgoRank": "1"
+            }
+        },
+        {
+            "rank": 6,
+            "tie": false,
+            "previous": "6",
+            "artist": "Bronwyn",
+            "title": "Flower Child",
+            "label": "Sugar Petunia",
+            "songwriters": "Bronwyn Keith-Hynes, Pat McLaughlin",
+            "spins": 95,
+            "extra": {
+                "spins2w": 78,
+                "spinsLw": 75,
+                "spinsTotal": 248,
+                "twoWeeksAgoRank": "7"
+            }
+        },
+        {
+            "rank": 7,
+            "tie": false,
+            "previous": "3",
+            "artist": "Bronwyn",
+            "title": "The Ride",
+            "label": "Sugar Petunia",
+            "songwriters": "Bronwyn Keith-Hynes, Melody Walker",
+            "spins": 93,
+            "extra": {
+                "spins2w": 8,
+                "spinsLw": 136,
+                "spinsTotal": 237,
+                "twoWeeksAgoRank": "R"
+            }
+        },
+        {
+            "rank": 8,
+            "tie": false,
+            "previous": "8",
+            "artist": "DownRiver Collective",
+            "title": "The Fool",
+            "label": "Kettleridge Records",
+            "songwriters": "John Gray Zahurancik, Alison Vance",
+            "spins": 75,
+            "extra": {
+                "spins2w": 84,
+                "spinsLw": 66,
+                "spinsTotal": 225,
+                "twoWeeksAgoRank": "5"
+            }
+        },
+        {
+            "rank": 9,
+            "tie": false,
+            "previous": "15",
+            "artist": "Stephen Mougin and Jana Mougin",
+            "title": "There's No Reason To",
+            "label": "Dark Shadow Recording",
+            "songwriters": "Rick Lang; Lincoln Meyers",
+            "spins": 60,
+            "extra": {
+                "spins2w": 36,
+                "spinsLw": 27,
+                "spinsTotal": 123,
+                "twoWeeksAgoRank": "13"
+            }
+        },
+        {
+            "rank": 10,
+            "tie": false,
+            "previous": "14",
+            "artist": "The Infamous Stringdusters",
+            "title": "Burning Me Again",
+            "label": "Americana Vibes",
+            "songwriters": "Jeremy Garrett, Christopher Pandolfi, Andrew Hall, Travis Book, Andrew Falco, Jon Weisberger",
+            "spins": 45,
+            "extra": {
+                "spins2w": 53,
+                "spinsLw": 30,
+                "spinsTotal": 128,
+                "twoWeeksAgoRank": "9"
+            }
+        },
+        {
+            "rank": 11,
+            "tie": true,
+            "previous": "*13",
+            "artist": "Farayi (feat. The SteelDrivers)",
+            "title": "Prayer For The People",
+            "label": "Down The Road Records",
+            "songwriters": "Farayi Malek",
+            "spins": 42,
+            "extra": {
+                "spins2w": 42,
+                "spinsLw": 33,
+                "spinsTotal": 117,
+                "twoWeeksAgoRank": "11"
+            }
+        },
+        {
+            "rank": 11,
+            "tie": true,
+            "previous": "10",
+            "artist": "Steep Canyon Rangers",
+            "title": "Babylon Stone",
+            "label": "Yep Roc Records",
+            "songwriters": "Graham Sharp",
+            "spins": 42,
+            "extra": {
+                "spins2w": 39,
+                "spinsLw": 36,
+                "spinsTotal": 117,
+                "twoWeeksAgoRank": "12"
+            }
+        },
+        {
+            "rank": 12,
+            "tie": false,
+            "previous": "D",
+            "artist": "Dre Anders",
+            "title": "Could Have Been",
+            "label": "Rainmaker Music",
+            "spins": 39,
+            "extra": {
+                "spinsTotal": 39
+            }
+        },
+        {
+            "rank": 13,
+            "tie": false,
+            "previous": "*12",
+            "artist": "DOSE",
+            "title": "Honeysuckle Blue",
+            "label": "DOSE",
+            "songwriters": "Kevin Kinney",
+            "spins": 38,
+            "extra": {
+                "spins2w": 48,
+                "spinsLw": 34,
+                "spinsTotal": 120,
+                "twoWeeksAgoRank": "10"
+            }
+        },
+        {
+            "rank": 14,
+            "tie": false,
+            "previous": "D",
+            "artist": "Aaron Burdett",
+            "title": "Path of Roses",
+            "label": "Organic Records",
+            "songwriters": "Aaron Burdett",
+            "spins": 26,
+            "extra": {
+                "spinsLw": 15,
+                "spinsTotal": 41
+            }
+        },
+        {
+            "rank": 15,
+            "tie": true,
+            "previous": "R",
+            "artist": "Mason Via",
+            "title": "See It While You Can (National Parks Song)",
+            "label": "2084992 DK Records",
+            "songwriters": "Mason Via, Charlie Chamberlain, Woody Guthrie",
+            "spins": 23,
+            "extra": {
+                "spins2w": 18,
+                "spinsLw": 15,
+                "spinsTotal": 56
+            }
+        },
+        {
+            "rank": 15,
+            "tie": true,
+            "previous": "D",
+            "artist": "The Sullivan Sisters",
+            "title": "Paint Carolina",
+            "label": "Dark Shadow Recording",
+            "songwriters": "Soraya Sullivan; Theodore Samuel MacMillan",
+            "spins": 23,
+            "extra": {
+                "spins2w": 3,
+                "spinsLw": 6,
+                "spinsTotal": 32
+            }
+        }
+    ]
+}

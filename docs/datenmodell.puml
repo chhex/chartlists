@@ -1,0 +1,92 @@
+@startuml Charts_ER
+
+class Site  {
+    - id : Long
+    - name : String
+    - url : String
+}
+
+class MusicService  {
+    - id : Long
+    - name : String
+    - url : String
+}
+
+class MusicGenre  {
+    - id : Long
+    - name : String
+}
+
+class Chart {
+    - id : Long
+    - name : String
+    - periodicity : String
+}
+
+class ChartList  {
+    - id : Long
+    - date : LocalDate
+}
+
+class ChartEntry  {
+    - id : Long
+    - songTitle : String
+    - artist : String
+    - currentRank : int
+    - lastWeekRank : int
+}
+
+class ChartNormalizededEntry  {
+    - id : Long
+    - songTitle : String
+    - artist : String
+}
+
+class ChartEntrySearch   {
+    - id : Long
+    - searchTerm : String
+    - searchDate : LocalDateTime
+    - searchResultCount : int
+    - bestMatchScore : Double
+    - errorMessage : String
+}
+
+class ChartEntrySearchResult   {
+    - id : Long
+    - searchScore : Double
+    - rank : int
+    - externalId : String
+    - songTitle : String
+    - artists : String
+    - album : String
+    - isrc : String
+}
+
+class SearchMatch {
+    - id : Long
+    - confirmedBy : String
+    - confirmedAt : LocalDateTime
+}
+
+
+Site  "1"    *--  "0..*"  Chart       : provides >
+
+Chart  "1"    *--  "0..*"  ChartList  : previous >
+
+Chart "0..1" -- "1"  ChartList  : is current >
+
+ChartList  "1"    *--  "0..*"  ChartEntry  : contains >
+
+MusicGenre  "..*"  --  "..*"  Chart   : belongs to > 
+
+ChartNormalizededEntry  "1"    *--  "0..*"  ChartEntry  : normalizes >
+
+ChartNormalizededEntry  "1"    *--  "0..*"  ChartEntrySearch  : is searched by >
+
+MusicService "1"    *--  "0..*"  ChartEntrySearch  : searched in  >
+
+ChartEntrySearch  "1"    *--  "0..*"  ChartEntrySearchResult  : returns >
+
+ChartEntrySearch  "1"    *--  "0..1"  SearchMatch  : is confirmed by >
+
+@enduml
